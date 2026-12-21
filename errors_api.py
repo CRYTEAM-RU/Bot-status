@@ -64,8 +64,42 @@ def extend_openapi(spec: dict[str, Any]) -> None:
                 "description": "Принудительно слать/не слать в Telegram. По умолчанию: warning не шлётся",
             },
             "api_key": {"type": "string", "description": "Альтернатива заголовку X-API-Key (для sendBeacon)"},
+            "release": {"type": "string", "example": "1.4.2", "description": "Версия релиза (как release в Sentry)"},
+            "environment": {"type": "string", "example": "production"},
+            "user": {"type": "object", "example": {"id": "42", "email": "a@b.c"},
+                     "description": "Пользователь, у которого упало (считается «затронуто пользователей»)"},
+            "tags": {"type": "object", "example": {"browser": "chrome", "region": "eu"},
+                     "description": "Свои теги для фильтров и разбивки"},
+            "fingerprint": {"type": "array", "items": {"type": "string"},
+                            "description": "Свой ключ группировки вместо автоматического"},
         },
     }
+    _issues_doc = [
+        ("/api/issues", "get", "Список issue: фильтры status/q/level/environment/release/assignee, sort=last_seen|first_seen|count|freq|users", [
+            ("service_id", "query"), ("status", "query"), ("q", "query"), ("level", "query"), ("environment", "query"),
+            ("release", "query"), ("assignee", "query"), ("sort", "query"), ("period_h", "query"), ("limit", "query"), ("offset", "query")]),
+        ("/api/issues/{issue_id}", "get", "Issue: счётчики, пользователи, разбивка по тегам, заметки, последнее событие", [("issue_id", "path")]),
+        ("/api/issues/{issue_id}", "post", "Изменить issue: {status: open|resolved|muted, assignee}", [("issue_id", "path")]),
+        ("/api/issues/{issue_id}", "delete", "Удалить issue со всеми событиями", [("issue_id", "path")]),
+        ("/api/issues/{issue_id}/events", "get", "События (каждое срабатывание) issue", [("issue_id", "path"), ("limit", "query"), ("offset", "query")]),
+        ("/api/issues/{issue_id}/timeseries", "get", "График событий issue по уровням", [("issue_id", "path"), ("hours", "query")]),
+        ("/api/issues/{issue_id}/notes", "post", "Комментарий к issue: {text, author}", [("issue_id", "path")]),
+        ("/api/issues/bulk", "post", "Массово: {ids:[...], status: open|resolved|muted|delete}", []),
+        ("/api/timeseries", "get", "График событий услуги (или всех при мастер-ключе)", [("service_id", "query"), ("hours", "query")]),
+        ("/api/releases", "get", "Релизы: события, issue, новые issue", [("service_id", "query")]),
+        ("/api/facets", "get", "Доступные environment и release для фильтров", [("service_id", "query")]),
+        ("/api/services/{service_id}/alert-rules", "get", "Правила оповещений услуги", [("service_id", "path")]),
+        ("/api/services/{service_id}/alert-rules", "put", "Правила: {on_new, on_regression, notify_warnings, spike_per_hour, cooldown_sec}", [("service_id", "path")]),
+    ]
+    for _path, _method, _summary, _params in _issues_doc:
+        _op: dict[str, Any] = {
+            "tags": ["Issues"], "summary": _summary, "security": [{"ApiKeyAuth": []}],
+            "parameters": [{"name": n, "in": w, "required": w == "path", "schema": {"type": "string"}} for n, w in _params],
+            "responses": {"200": {"description": "OK"}, "401": {"$ref": "#/components/schemas/ErrorResponse"}},
+        }
+        if _method in ("post", "put") and "{issue_id}/notes" not in _path or _path.endswith("/notes"):
+            _op["requestBody"] = {"content": {"application/json": {"schema": {"type": "object"}}}}
+        spec["paths"].setdefault(_path, {})[_method] = _op
     spec["paths"]["/api/errors"] = {
         "post": {
             "tags": ["Errors"],
@@ -120,6 +154,8 @@ def extend_openapi(spec: dict[str, Any]) -> None:
     tags = spec.setdefault("tags", [])
     if not any(t.get("name") == "Errors" for t in tags):
         tags.append({"name": "Errors", "description": "Сбор ошибок и готовые скрипты интеграции"})
+    if not any(t.get("name") == "Issues" for t in tags):
+        tags.append({"name": "Issues", "description": "Sentry-подобный трекер: issues, события, релизы, правила оповещений"})
 
 
 def register_error_routes(
@@ -129,6 +165,7 @@ def register_error_routes(
     bot: Bot,
     admin_ids: frozenset[int],
     openapi_spec: dict[str, Any],
+    public_url: str = "",
 ) -> None:
     """Подключает /api/errors и /api/snippets к существующему aiohttp-приложению."""
     extend_openapi(openapi_spec)
@@ -208,8 +245,22 @@ def register_error_routes(
         if len(dumped) > 4000:
             context = {"_truncated": dumped[:4000]}
 
+        release = str(payload.get("release") or context.get("release") or "").strip()
+        environment = str(payload.get("environment") or context.get("environment") or "").strip()
+        raw_user = payload.get("user") or context.get("user") or ""
+        if isinstance(raw_user, dict):
+            raw_user = raw_user.get("id") or raw_user.get("email") or raw_user.get("username") or ""
+        raw_tags = payload.get("tags")
+        tags = {str(k)[:40]: str(v)[:100] for k, v in list(raw_tags.items())[:20]} if isinstance(raw_tags, dict) else {}
+        raw_fp = payload.get("fingerprint")
+        fingerprint = "|".join(map(str, raw_fp)) if isinstance(raw_fp, list) else (str(raw_fp) if raw_fp else None)
+        if fingerprint:
+            import hashlib
+            fingerprint = hashlib.sha1(fingerprint.encode("utf-8", "replace")).hexdigest()[:16]
+
+        rules = await storage.get_rules(service["service_id"])
         notify_flag = payload.get("notify")
-        allow_notify = notify_flag if isinstance(notify_flag, bool) else level != "warning"
+        allow_notify = notify_flag if isinstance(notify_flag, bool) else (level != "warning" or bool(rules["notify_warnings"]))
 
         result = await storage.record_error(
             service_id=service["service_id"],
@@ -218,20 +269,35 @@ def register_error_routes(
             level=level,
             context=context,
             runtime=str(payload.get("runtime", ""))[:100],
-            cooldown_sec=COOLDOWN_FATAL if level == "fatal" else COOLDOWN_ERROR,
+            cooldown_sec=min(COOLDOWN_FATAL, rules["cooldown_sec"]) if level == "fatal" else rules["cooldown_sec"],
             allow_notify=allow_notify,
+            release=release,
+            environment=environment,
+            user_id=str(raw_user),
+            tags=tags,
+            fingerprint=fingerprint,
         )
         await storage.purge_old()
 
+        if result["notify"] and ((result["is_new"] and not rules["on_new"]) or (result["reopened"] and not rules["on_regression"])):
+            result["notify"] = False
+        spike_limit = int(rules["spike_per_hour"])
+        if not result["notify"] and allow_notify and spike_limit and result["error"]["status"] == "open":
+            recent = await storage.count_recent(result["error"]["id"], 3600)
+            if recent == spike_limit:
+                result["notify"] = True
+                result["spike"] = recent
+
         delivery: dict[str, Any] = {"recipients_total": 0, "sent_count": 0, "failed": []}
         if result["notify"]:
-            delivery = await send_error_alert(bot, storage, service, result, admin_ids)
+            delivery = await send_error_alert(bot, storage, service, result, admin_ids, public_url)
 
         err = result["error"]
         return web.json_response(
             {
                 "ok": True,
                 "error_id": err["id"],
+                "issue_id": err["id"],
                 "fingerprint": err["fingerprint"],
                 "count": err["count"],
                 "status": err["status"],
@@ -281,6 +347,198 @@ def register_error_routes(
         host = request.headers.get("X-Forwarded-Host", request.host)
         code = render_snippet(lang, key, f"{proto}://{host}")
         return web.Response(text=code, content_type="text/plain", charset="utf-8")
+
+    # ------------------------------------------------------------------ Sentry-подобное API (issues)
+
+    def _int(value: str | None, default: int, lo: int, hi: int) -> int:
+        try:
+            return max(lo, min(int(value or default), hi))
+        except ValueError:
+            return default
+
+    def public_event(e: dict[str, Any]) -> dict[str, Any]:
+        out = dict(e)
+        for k in ("context", "tags"):
+            try:
+                out[k] = json.loads(out.get(k) or "{}")
+            except ValueError:
+                pass
+        return out
+
+    async def issue_access(request: web.Request, write: bool = False) -> tuple[dict[str, Any] | None, web.Response | None]:
+        role, srv = await authorize(request)
+        if role == "none":
+            return None, _json_error("unauthorized", "Требуется корректный X-API-Key", 401)
+        if write and role != "master":
+            return None, _json_error("unauthorized", "Изменение issue доступно только по мастер-ключу", 401)
+        try:
+            issue = await storage.issue_detail(int(request.match_info["issue_id"]))
+        except ValueError:
+            issue = None
+        if issue is None:
+            return None, _json_error("not_found", "Issue не найдена", 404)
+        if role == "service" and srv is not None and srv["service_id"] != issue["service_id"]:
+            return None, _json_error("forbidden", "Ключ услуги не соответствует issue", 403)
+        return issue, None
+
+    async def scoped_service(request: web.Request) -> tuple[str | None, web.Response | None]:
+        """service_id для запроса: у ключа услуги — всегда своя, у мастера — из query (может быть пуст)."""
+        role, srv = await authorize(request)
+        if role == "none":
+            return None, _json_error("unauthorized", "Требуется корректный X-API-Key", 401)
+        if role == "service" and srv is not None:
+            return srv["service_id"], None
+        return request.query.get("service_id", "").strip() or None, None
+
+    async def handle_issues(request: web.Request) -> web.Response:
+        sid, err = await scoped_service(request)
+        if err:
+            return err
+        q = request.query
+        data = await storage.list_issues(
+            service_id=sid, status=q.get("status", "open"), query=q.get("q", "").strip()[:100],
+            level=q.get("level", ""), environment=q.get("environment", ""), release=q.get("release", ""),
+            assignee=q.get("assignee", ""), sort=q.get("sort", "last_seen"),
+            period_h=_int(q.get("period_h"), 336, 1, 720), limit=_int(q.get("limit"), 25, 1, 100),
+            offset=_int(q.get("offset"), 0, 0, 100000),
+        )
+        data["items"] = [public_error(i) for i in data["items"]]
+        return web.json_response({"ok": True, **data})
+
+    async def handle_issue(request: web.Request) -> web.Response:
+        issue, err = await issue_access(request)
+        if err:
+            return err
+        issue = public_error(issue)
+        notes = await storage.list_notes(issue["id"])
+        events = [public_event(e) for e in await storage.list_events(issue["id"], 1)]
+        return web.json_response({"ok": True, "issue": issue, "notes": notes, "latest_event": events[0] if events else None})
+
+    async def handle_issue_events(request: web.Request) -> web.Response:
+        issue, err = await issue_access(request)
+        if err:
+            return err
+        evs = await storage.list_events(
+            issue["id"], _int(request.query.get("limit"), 20, 1, 100), _int(request.query.get("offset"), 0, 0, 10000))
+        return web.json_response({"ok": True, "events": [public_event(e) for e in evs]})
+
+    async def handle_issue_series(request: web.Request) -> web.Response:
+        issue, err = await issue_access(request)
+        if err:
+            return err
+        hours = _int(request.query.get("hours"), 24, 1, 720)
+        data = await storage.timeseries(error_id=issue["id"], hours=hours, buckets=24 if hours <= 48 else 30)
+        return web.json_response({"ok": True, **data})
+
+    async def handle_issue_update(request: web.Request) -> web.Response:
+        issue, err = await issue_access(request, write=True)
+        if err:
+            return err
+        try:
+            payload = await request.json()
+        except Exception:
+            return _json_error("invalid_json", "Некорректный JSON", 400)
+        if "status" in payload:
+            try:
+                await storage.set_error_status(issue["id"], str(payload["status"]))
+            except ValueError:
+                return _json_error("validation_error", "status: open | resolved | muted", 400)
+        if "assignee" in payload:
+            await storage.set_assignee(issue["id"], str(payload["assignee"] or ""))
+        return web.json_response({"ok": True, "issue": public_error(await storage.issue_detail(issue["id"]) or {})})
+
+    async def handle_issue_note(request: web.Request) -> web.Response:
+        issue, err = await issue_access(request, write=True)
+        if err:
+            return err
+        try:
+            payload = await request.json()
+        except Exception:
+            return _json_error("invalid_json", "Некорректный JSON", 400)
+        text = str(payload.get("text", "")).strip()
+        if not text:
+            return _json_error("validation_error", "Поле text обязательно", 400)
+        note = await storage.add_note(issue["id"], str(payload.get("author", "panel")), text)
+        return web.json_response({"ok": True, "note": note}, status=201)
+
+    async def handle_issue_delete(request: web.Request) -> web.Response:
+        issue, err = await issue_access(request, write=True)
+        if err:
+            return err
+        await storage.delete_issue(issue["id"])
+        return web.json_response({"ok": True})
+
+    async def handle_issues_bulk(request: web.Request) -> web.Response:
+        role, _ = await authorize(request)
+        if role != "master":
+            return _json_error("unauthorized", "Только мастер-ключ", 401)
+        try:
+            payload = await request.json()
+            ids = [int(i) for i in payload.get("ids", [])]
+        except Exception:
+            return _json_error("validation_error", "Ожидается {ids:[...], status}", 400)
+        status = str(payload.get("status", ""))
+        if status == "delete":
+            n = 0
+            for i in ids:
+                n += 1 if await storage.delete_issue(i) else 0
+        else:
+            n = await storage.bulk_status(ids, status)
+        return web.json_response({"ok": True, "updated": n})
+
+    async def handle_series(request: web.Request) -> web.Response:
+        sid, err = await scoped_service(request)
+        if err:
+            return err
+        hours = _int(request.query.get("hours"), 24, 1, 720)
+        data = await storage.timeseries(service_id=sid, hours=hours, buckets=24 if hours <= 48 else 30)
+        return web.json_response({"ok": True, **data})
+
+    async def handle_releases(request: web.Request) -> web.Response:
+        sid, err = await scoped_service(request)
+        if err:
+            return err
+        return web.json_response({"ok": True, "releases": await storage.releases(sid)})
+
+    async def handle_facets(request: web.Request) -> web.Response:
+        sid, err = await scoped_service(request)
+        if err:
+            return err
+        return web.json_response({"ok": True, **await storage.facets(sid)})
+
+    async def handle_rules(request: web.Request) -> web.Response:
+        role, srv = await authorize(request)
+        if role == "none":
+            return _json_error("unauthorized", "Требуется корректный X-API-Key", 401)
+        sid = request.match_info["service_id"]
+        if role == "service" and srv is not None and srv["service_id"] != sid:
+            return _json_error("forbidden", "Ключ услуги не соответствует service_id", 403)
+        if await storage.get_service(sid) is None:
+            return _json_error("not_found", f"Услуга '{sid}' не найдена", 404)
+        if request.method == "PUT":
+            if role != "master":
+                return _json_error("unauthorized", "Только мастер-ключ", 401)
+            try:
+                payload = await request.json()
+                rules = await storage.set_rules(sid, payload)
+            except (ValueError, TypeError):
+                return _json_error("validation_error", "Некорректные правила", 400)
+            return web.json_response({"ok": True, "rules": rules})
+        return web.json_response({"ok": True, "rules": await storage.get_rules(sid)})
+
+    app.router.add_get("/api/issues", handle_issues)
+    app.router.add_post("/api/issues/bulk", handle_issues_bulk)
+    app.router.add_get("/api/issues/{issue_id}", handle_issue)
+    app.router.add_post("/api/issues/{issue_id}", handle_issue_update)
+    app.router.add_delete("/api/issues/{issue_id}", handle_issue_delete)
+    app.router.add_get("/api/issues/{issue_id}/events", handle_issue_events)
+    app.router.add_get("/api/issues/{issue_id}/timeseries", handle_issue_series)
+    app.router.add_post("/api/issues/{issue_id}/notes", handle_issue_note)
+    app.router.add_get("/api/timeseries", handle_series)
+    app.router.add_get("/api/releases", handle_releases)
+    app.router.add_get("/api/facets", handle_facets)
+    app.router.add_get("/api/services/{service_id}/alert-rules", handle_rules)
+    app.router.add_put("/api/services/{service_id}/alert-rules", handle_rules)
 
     app.router.add_post("/api/errors", handle_report)
     app.router.add_get("/api/errors", handle_list)

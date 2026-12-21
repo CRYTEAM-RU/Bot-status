@@ -58,16 +58,51 @@ def _stack_excerpt(stack: str, max_lines: int, max_chars: int) -> str:
     return "\n".join(lines[:max_lines])[:max_chars]
 
 
-def alert_keyboard(error_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(text="✅ Решено", callback_data=f"err_res:{error_id}"),
-                InlineKeyboardButton(text="🔕 Заглушить", callback_data=f"err_mute:{error_id}"),
-            ],
-            [InlineKeyboardButton(text="📄 Подробнее", callback_data=f"err_view:{error_id}")],
-        ]
-    )
+def _panel_link(public_url: str, error_id: int) -> str | None:
+    """Ссылка на issue в веб-панели (Telegram не принимает localhost)."""
+    if public_url.startswith(("http://", "https://")) and "localhost" not in public_url and "127.0.0.1" not in public_url:
+        return f"{public_url}/panel#issue/{error_id}"
+    return None
+
+
+def alert_keyboard(error_id: int, public_url: str = "") -> InlineKeyboardMarkup:
+    rows = [
+        [
+            InlineKeyboardButton(text="✅ Решено", callback_data=f"err_res:{error_id}"),
+            InlineKeyboardButton(text="🔕 Заглушить", callback_data=f"err_mute:{error_id}"),
+        ],
+        [
+            InlineKeyboardButton(text="🙋 Взять себе", callback_data=f"err_take:{error_id}"),
+            InlineKeyboardButton(text="📄 Подробнее", callback_data=f"err_view:{error_id}"),
+        ],
+    ]
+    link = _panel_link(public_url, error_id)
+    if link:
+        rows.append([InlineKeyboardButton(text="🖥 Открыть в панели", url=link)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def _issue_meta(err: dict[str, Any], users: int | None = None) -> str:
+    """Строка «как в Sentry»: culprit, релиз, окружение, пользователи, регрессии."""
+    bits = []
+    if err.get("culprit"):
+        bits.append(f"📍 <code>{esc(err['culprit'])}</code>")
+    tail = []
+    if err.get("release_last"):
+        first = err.get("release_first")
+        tail.append(f"релиз <code>{esc(err['release_last'])}</code>"
+                    + (f" (впервые в <code>{esc(first)}</code>)" if first and first != err["release_last"] else ""))
+    if err.get("environment"):
+        tail.append(f"env <code>{esc(err['environment'])}</code>")
+    if users:
+        tail.append(f"👤 затронуто: <b>{users}</b>")
+    if err.get("regressions"):
+        tail.append(f"♻️ регрессий: {err['regressions']}")
+    if err.get("assignee"):
+        tail.append(f"назначена: <b>{esc(err['assignee'])}</b>")
+    if tail:
+        bits.append(" · ".join(tail))
+    return "\n".join(bits)
 
 
 def format_error_alert(service: dict[str, Any], result: dict[str, Any]) -> str:
@@ -78,6 +113,8 @@ def format_error_alert(service: dict[str, Any], result: dict[str, Any]) -> str:
         tag = "🆕 Новая ошибка"
     elif result["reopened"]:
         tag = "♻️ Ошибка вернулась после «решено»"
+    elif result.get("spike"):
+        tag = f"📈 Всплеск: {result['spike']} событий за последний час"
     else:
         tag = f"🔁 Повторяется: ещё {result['suppressed'] + 1} раз с прошлого оповещения"
 
@@ -94,6 +131,9 @@ def format_error_alert(service: dict[str, Any], result: dict[str, Any]) -> str:
     if err["runtime"]:
         meta.append(f"Среда: <code>{esc(err['runtime'])}</code>")
     lines.append(" · ".join(meta))
+    extra = _issue_meta(err)
+    if extra:
+        lines.append(extra)
     return "\n".join(lines)
 
 
@@ -103,6 +143,7 @@ async def send_error_alert(
     service: dict[str, Any],
     result: dict[str, Any],
     admin_ids: frozenset[int],
+    public_url: str = "",
 ) -> dict[str, Any]:
     """Шлёт оповещение клиентам услуги (если их нет — владельцу, затем админам)."""
     sid = service["service_id"]
@@ -114,7 +155,7 @@ async def send_error_alert(
     recipients = list(dict.fromkeys(recipients))
 
     text = format_error_alert(service, result)
-    kb = alert_keyboard(result["error"]["id"])
+    kb = alert_keyboard(result["error"]["id"], public_url)
     sent = 0
     failed: list[dict[str, Any]] = []
     for chat_id in recipients:
@@ -261,6 +302,10 @@ def create_errors_router(
             parts.append(f"<pre>{esc(excerpt)}</pre>")
         if ctx and ctx != "{}":
             parts.append(f"Контекст:\n<pre>{esc(ctx[:500])}</pre>")
+        detail = await storage.issue_detail(err["id"])
+        meta = _issue_meta(err, (detail or {}).get("users"))
+        if meta:
+            parts.insert(2, meta)
         parts.append(
             f"Повторов: <b>{err['count']}</b> · первая {_fmt_dt(err['first_seen'])} · "
             f"последняя {_fmt_dt(err['last_seen'])}"
@@ -277,6 +322,10 @@ def create_errors_router(
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
                 status_row,
+                [
+                    InlineKeyboardButton(text="🙋 Взять себе", callback_data=f"err_take:{err['id']}"),
+                    InlineKeyboardButton(text="🕓 События", callback_data=f"err_evs:{err['id']}"),
+                ],
                 [InlineKeyboardButton(text="📎 Стек файлом", callback_data=f"err_file:{err['id']}")],
                 [InlineKeyboardButton(text="⬅️ К списку", callback_data=f"err_srv:{err['service_id']}")],
             ]
@@ -320,6 +369,30 @@ def create_errors_router(
     @router.callback_query(F.data.startswith("err_open:"))
     async def cb_err_reopen(callback: CallbackQuery) -> None:
         await change_status(callback, "open", "Ошибка снова открыта")
+
+    @router.callback_query(F.data.startswith("err_take:"))
+    async def cb_err_take(callback: CallbackQuery) -> None:
+        err = await load_error(callback)
+        if not err:
+            return
+        user = callback.from_user
+        name = f"@{user.username}" if user.username else (user.full_name or str(user.id))
+        updated = await storage.set_assignee(err["id"], name)
+        await storage.add_note(err["id"], name, "взял(а) issue в работу")
+        await render_error(callback, updated or err, f"Назначено: {name}")
+
+    @router.callback_query(F.data.startswith("err_evs:"))
+    async def cb_err_events(callback: CallbackQuery) -> None:
+        err = await load_error(callback)
+        if not err:
+            return
+        evs = await storage.list_events(err["id"], 8)
+        lines = [f"🕓 <b>События issue #{err['id']}</b> (последние {len(evs)})"]
+        for ev in evs:
+            extra = " · ".join(x for x in (ev["release"], ev["environment"], ev["user_id"] and f"👤{ev['user_id']}") if x)
+            lines.append(f"• {_fmt_dt(ev['ts'])}" + (f" · {esc(extra)}" if extra else ""))
+        kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="⬅️ Назад", callback_data=f"err_view:{err['id']}")]])
+        await show(callback, "\n".join(lines), kb)
 
     @router.callback_query(F.data.startswith("err_file:"))
     async def cb_err_file(callback: CallbackQuery) -> None:

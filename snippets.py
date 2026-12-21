@@ -19,6 +19,9 @@ import json, logging, os, platform, sys, threading, traceback, urllib.request
 API_URL = "__BASE_URL__"
 API_KEY = os.getenv("STATUS_API_KEY", "__API_KEY__")
 RUNTIME = "python " + platform.python_version()
+RELEASE = os.getenv("APP_RELEASE", "")      # версия, напр. "1.4.2"
+ENVIRONMENT = os.getenv("APP_ENV", "")      # production / staging
+USER = None                                  # statuslog.USER = {"id": "42"} — кто затронут
 
 
 def _post(path, body, wait=False):
@@ -39,7 +42,8 @@ def _post(path, body, wait=False):
 
 def report_error(message, stack="", level="error", context=None, wait=False):
     _post("/api/errors", {"message": str(message), "stack": stack, "level": level,
-                          "context": context or {}, "runtime": RUNTIME}, wait)
+                          "context": context or {}, "runtime": RUNTIME,
+                          "release": RELEASE, "environment": ENVIRONMENT, "user": USER}, wait)
 
 
 def report_exception(exc, level="error", context=None, wait=False):
@@ -102,6 +106,8 @@ function reportError(err, level = "error", context = {}) {
   return post("/api/errors", {
     message: `${e.name}: ${e.message}`, stack: e.stack || "", level, context,
     runtime: `node ${process.version}`,
+    release: process.env.APP_RELEASE || "",
+    environment: process.env.APP_ENV || process.env.NODE_ENV || "",
   });
 }
 
@@ -137,7 +143,10 @@ SNIPPETS["web"] = {
           stack: String(stack || "").slice(0, 8000),
           level: level || "error",
           context: Object.assign({ url: location.href, ua: navigator.userAgent }, context || {}),
-          runtime: "browser"
+          runtime: "browser",
+          release: window.APP_RELEASE || "",
+          environment: window.APP_ENV || "",
+          user: window.APP_USER || null
         })
       }).catch(function () {});
     } catch (e) {}

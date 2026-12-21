@@ -423,7 +423,9 @@ async def start_api_server(settings: Settings, storage: SQLiteStorage, bot: Bot)
     app.router.add_post("/api/clients/unbind", handle_unbind_client)
 
     if isinstance(storage, ErrorStorage):
-        register_error_routes(app, settings.api_secret_key, storage, bot, settings.admin_ids, OPENAPI_SPEC)
+        register_error_routes(
+            app, settings.api_secret_key, storage, bot, settings.admin_ids, OPENAPI_SPEC, settings.public_api_url
+        )
 
     register_panel(app, settings, storage)
 
