@@ -1,3 +1,4 @@
+import time  # Окно блокировки
 from pathlib import Path  # Путь к panel.html
 from typing import Any  # Типизация
 
@@ -7,6 +8,43 @@ from config import Settings  # Настройки (мастер-ключ)
 from db import SQLiteStorage  # Хранилище SQLite
 
 PANEL_HTML = Path(__file__).with_name("panel.html")
+
+FAIL_LIMIT = 15  # неверных ключей с одного IP
+FAIL_WINDOW = 300  # за столько секунд, потом блокировка до конца окна
+_fails: dict[str, list[float]] = {}
+
+
+def client_ip(request: web.Request) -> str:
+    """IP клиента; за обратным прокси (nginx / Cloudflare) берём из заголовков."""
+    return (
+        request.headers.get("CF-Connecting-IP")
+        or request.headers.get("X-Real-IP")
+        or request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+        or request.remote
+        or "?"
+    )
+
+
+@web.middleware
+async def bruteforce_guard(request: web.Request, handler: Any) -> web.StreamResponse:
+    """Блокирует IP после серии 401 (подбор мастер-ключа на открытом домене)."""
+    ip = client_ip(request)
+    now = time.monotonic()
+    hist = [t for t in _fails.get(ip, []) if now - t < FAIL_WINDOW]
+    if len(hist) >= FAIL_LIMIT:
+        _fails[ip] = hist
+        return web.json_response(
+            {"ok": False, "error": "too_many_attempts", "detail": "Слишком много неверных ключей, попробуйте позже"},
+            status=429,
+            headers={"Retry-After": str(FAIL_WINDOW)},
+        )
+    resp = await handler(request)
+    if resp.status == 401:
+        hist.append(now)
+    _fails[ip] = hist
+    if len(_fails) > 5000:
+        _fails.clear()
+    return resp
 
 
 def register_panel(app: web.Application, settings: Settings, storage: SQLiteStorage) -> None:
@@ -67,6 +105,7 @@ def register_panel(app: web.Application, settings: Settings, storage: SQLiteStor
         n = await storage.resolve_all(request.match_info["service_id"])  # type: ignore[attr-defined]
         return web.json_response({"ok": True, "resolved": n})
 
+    app.middlewares.append(bruteforce_guard)
     app.router.add_get("/", handle_root)
     app.router.add_get("/panel", handle_panel)
     app.router.add_get("/api/stats", handle_stats)

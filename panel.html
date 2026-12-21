@@ -5,278 +5,340 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Status Panel</title>
 <style>
-:root{--side:#1b2433;--side2:#222d40;--side-t:#9fb0c8;--acc:#2f80ed;--acc2:#2468c9;--bg:#f2f5f9;--card:#fff;--bd:#e3e8ef;--t:#2b3445;--mut:#7a8699;--ok:#27ae60;--warn:#f2994a;--err:#eb5757;--mnt:#9b51e0}
-*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--t)}
-a{color:var(--acc);text-decoration:none}button{font:inherit;cursor:pointer}
-#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1b2433,#2f4a78)}
-.lbox{background:#fff;border-radius:10px;padding:32px;width:360px;box-shadow:0 20px 60px #0005}
-.lbox h1{margin:0 0 4px;font-size:22px}.lbox p{color:var(--mut);margin:0 0 20px}
-input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--bd);border-radius:6px;font:inherit;background:#fff;color:var(--t)}
-input:focus,select:focus,textarea:focus{outline:2px solid #2f80ed44;border-color:var(--acc)}
-textarea{font-family:Consolas,monospace;font-size:12.5px;min-height:110px}
-.btn{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:9px 16px;font-weight:500}.btn:hover{background:var(--acc2)}
-.btn.sec{background:#fff;color:var(--t);border:1px solid var(--bd)}.btn.sec:hover{background:#f5f7fa}
-.btn.red{background:var(--err)}.btn.sm{padding:5px 10px;font-size:12.5px}
-#app{display:none;min-height:100vh}
-aside{position:fixed;inset:0 auto 0 0;width:230px;background:var(--side);color:var(--side-t);display:flex;flex-direction:column;z-index:20}
-.logo{padding:18px 20px;color:#fff;font-size:17px;font-weight:600;border-bottom:1px solid #ffffff12;display:flex;gap:10px;align-items:center}
-.logo i{width:26px;height:26px;border-radius:6px;background:var(--acc);display:inline-block}
-nav{padding:10px 0;flex:1}nav .grp{padding:12px 20px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5f7089}
-nav a{display:flex;gap:10px;align-items:center;padding:10px 20px;color:var(--side-t);border-left:3px solid transparent;cursor:pointer}
-nav a:hover{background:var(--side2);color:#fff}nav a.on{background:var(--side2);color:#fff;border-left-color:var(--acc)}
-.sfoot{padding:14px 20px;border-top:1px solid #ffffff12;font-size:12px}
-main{margin-left:230px}
-header{height:56px;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:10}
-header h2{margin:0;font-size:17px}.hr{display:flex;gap:10px;align-items:center}
-#menu{display:none}
-.wrap{padding:24px;max-width:1280px}
-.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.g2{grid-template-columns:1fr 1fr}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:8px}
-.card h3{margin:0;padding:14px 18px;font-size:15px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center}
-.card .bd{padding:18px}
-.stat{padding:18px;display:flex;gap:14px;align-items:center}.stat .ic{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
-.stat b{font-size:24px;display:block;line-height:1.1}.stat span{color:var(--mut);font-size:13px}
-table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:10px 16px;background:#fafbfd;border-bottom:1px solid var(--bd)}
-td{padding:11px 16px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-child td{border-bottom:0}tbody tr.click{cursor:pointer}tbody tr.click:hover{background:#f7faff}
-.tw{overflow-x:auto}
-.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:500;color:#fff;background:var(--mut)}
-.b-online,.b-resolved{background:var(--ok)}.b-degraded,.b-warning{background:var(--warn)}.b-offline,.b-error,.b-fatal,.b-open{background:var(--err)}.b-maintenance{background:var(--mnt)}.b-muted{background:var(--mut)}
-code,.mono{font-family:Consolas,Menlo,monospace;font-size:12.5px}
-.key{background:#f2f5f9;padding:2px 6px;border-radius:4px}
-.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#eef1f6}.bar div{height:100%}
-.leg{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.tools{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}.tools input,.tools select{width:auto;min-width:200px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.mut{color:var(--mut)}.sp{flex:1}
-label{display:block;font-size:12.5px;color:var(--mut);margin:12px 0 4px}
-.modal{position:fixed;inset:0;background:#0006;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}
-.modal.on{display:flex}.mbox{background:#fff;border-radius:10px;width:100%;max-width:640px;box-shadow:0 20px 60px #0004}
-.mbox>h3{margin:0;padding:16px 20px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between}.mbox .bd{padding:20px}
-.x{background:none;border:0;font-size:22px;color:var(--mut);line-height:1}
-.toast{position:fixed;right:20px;bottom:20px;background:#222;color:#fff;padding:11px 16px;border-radius:6px;z-index:99;display:none;max-width:360px}
+:root{--side:#1a2233;--side2:#232e44;--side-t:#97a6bf;--acc:#2f80ed;--acc2:#2468c9;--bg:#f3f5f9;--card:#fff;--bd:#e2e7ef;--t:#27303f;--mut:#74809a;--ok:#27ae60;--warn:#f2a03d;--err:#e5484d;--fatal:#9b1c31;--mnt:#8e5cd9}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--t)}
+a{color:var(--acc);text-decoration:none;cursor:pointer}button{font:inherit;cursor:pointer}
+input,select,textarea{padding:8px 10px;border:1px solid var(--bd);border-radius:6px;font:inherit;background:#fff;color:var(--t);max-width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid #2f80ed33;border-color:var(--acc)}
+textarea{width:100%;font-family:Consolas,monospace;font-size:12.5px;min-height:100px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:500;white-space:nowrap}.btn:hover{background:var(--acc2)}
+.btn.sec{background:#fff;color:var(--t);border:1px solid var(--bd)}.btn.sec:hover{background:#f4f6fa}
+.btn.red{background:var(--err)}.btn.grn{background:var(--ok)}.btn.sm{padding:4px 10px;font-size:12.5px}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a2233,#2f4a78)}
+.lbox{background:#fff;border-radius:10px;padding:32px;width:360px}.lbox h1{margin:0 0 4px}.lbox p{color:var(--mut);margin:0 0 18px}.lbox input{width:100%}
+#app{display:none}
+aside{position:fixed;inset:0 auto 0 0;width:226px;background:var(--side);color:var(--side-t);display:flex;flex-direction:column;z-index:30}
+.logo{padding:16px 20px;color:#fff;font-size:17px;font-weight:600;border-bottom:1px solid #ffffff12;display:flex;gap:10px;align-items:center}.logo i{width:24px;height:24px;border-radius:6px;background:var(--acc)}
+nav{padding:8px 0;flex:1;overflow:auto}.grp{padding:12px 20px 4px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5d6d88}
+nav a{display:flex;gap:10px;align-items:center;padding:9px 20px;color:var(--side-t);border-left:3px solid transparent}
+nav a:hover,nav a.on{background:var(--side2);color:#fff}nav a.on{border-left-color:var(--acc)}
+nav a .n{margin-left:auto;background:var(--err);color:#fff;border-radius:10px;padding:0 7px;font-size:11px}
+.sfoot{padding:12px 20px;border-top:1px solid #ffffff12;font-size:12px}
+main{margin-left:226px}
+header{height:56px;background:#fff;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 22px;position:sticky;top:0;z-index:20}
+header h2{margin:0;font-size:17px;white-space:nowrap}.sp{flex:1}#menu{display:none}
+.wrap{padding:22px;max-width:1360px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px}.card>h3{margin:0;padding:13px 18px;font-size:15px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bd{padding:18px}.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}.g2{grid-template-columns:2fr 1fr}.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.stat{padding:16px 18px}.stat span{color:var(--mut);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}.stat b{display:block;font-size:26px;margin-top:2px}.stat small{color:var(--mut)}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:9px 14px;background:#fafbfd;border-bottom:1px solid var(--bd)}
+td{padding:10px 14px;border-bottom:1px solid var(--bd);vertical-align:middle}tr:last-child td{border-bottom:0}tr.click{cursor:pointer}tr.click:hover{background:#f6f9ff}
+.badge{display:inline-block;padding:1px 9px;border-radius:20px;font-size:12px;font-weight:500;color:#fff;background:var(--mut)}
+.b-online,.b-resolved{background:var(--ok)}.b-degraded,.b-warning{background:var(--warn)}.b-offline,.b-error,.b-open{background:var(--err)}.b-fatal{background:var(--fatal)}.b-maintenance{background:var(--mnt)}.b-muted{background:var(--mut)}
+code,.mono{font-family:Consolas,Menlo,monospace;font-size:12.5px}.key{background:#f0f3f8;padding:2px 6px;border-radius:4px}
+.mut{color:var(--mut)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.empty{padding:40px;text-align:center;color:var(--mut)}
+.tools{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--bd);margin-bottom:14px}.tabs a{padding:9px 16px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}.tabs a.on{color:var(--acc);border-bottom-color:var(--acc);font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:6px;overflow:hidden;background:#fff}.seg a{padding:6px 12px;color:var(--t);border-right:1px solid var(--bd);font-size:13px}.seg a:last-child{border:0}.seg a.on{background:var(--acc);color:#fff}
+/* issues */
+.iss{display:grid;grid-template-columns:26px 1fr 110px 70px 70px 120px;gap:12px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--bd);border-left:4px solid transparent;cursor:pointer}
+.iss:hover{background:#f7f9fd}.iss.l-error{border-left-color:var(--err)}.iss.l-fatal{border-left-color:var(--fatal)}.iss.l-warning{border-left-color:var(--warn)}.iss.done{opacity:.6}
+.iss h4{margin:0;font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.iss .sub{color:var(--mut);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.iss .num{text-align:right}.iss .num b{display:block;font-size:15px}.iss .num small{color:var(--mut);font-size:11px;text-transform:uppercase}
+.ihead{display:grid;grid-template-columns:26px 1fr 110px 70px 70px 120px;gap:12px;padding:8px 16px;background:#fafbfd;border-bottom:1px solid var(--bd);font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;align-items:center}
+.ihead .r{text-align:right}
+.av{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--acc);color:#fff;font-size:11px;align-items:center;justify-content:center;vertical-align:middle;margin-right:4px}
+.tag{display:inline-block;background:#eef2f8;border-radius:4px;padding:1px 7px;font-size:12px;margin-right:4px;color:#455169}
+.bulk{background:#eaf2ff;border:1px solid #c9ddfb;border-radius:6px;padding:8px 12px;margin-bottom:12px;display:none;gap:8px;align-items:center}
+/* stack */
+.stk{background:#fbfcfe;border:1px solid var(--bd);border-radius:6px;overflow:auto;font:12.5px/1.6 Consolas,Menlo,monospace}
+.fr{padding:4px 14px;border-bottom:1px solid #eef1f6;white-space:pre-wrap;word-break:break-all}.fr:last-child{border:0}.fr.own{background:#fff7e8;border-left:3px solid var(--warn)}.fr.vend{color:#9aa5b8}.fr b{color:#1b5fc4}.fr i{color:#a23c8f;font-style:normal}.fr .ln{color:#c2410c}
 pre{background:#14202e;color:#d6e2f0;padding:12px;border-radius:6px;overflow:auto;font:12.5px/1.5 Consolas,monospace;margin:0;white-space:pre-wrap;word-break:break-word}
-.m{display:inline-block;min-width:58px;text-align:center;padding:2px 7px;border-radius:4px;color:#fff;font-weight:600;font-size:12px}
-.m-GET{background:#2f80ed}.m-POST{background:#27ae60}.m-DELETE{background:#eb5757}.m-PUT,.m-PATCH{background:#f2994a}
-.op{border:1px solid var(--bd);border-radius:8px;margin-bottom:10px;background:#fff}.op>.h{padding:11px 14px;display:flex;gap:12px;align-items:center;cursor:pointer}.op>.h:hover{background:#f7faff}
-.op>.b{display:none;padding:14px;border-top:1px solid var(--bd)}.op.on>.b{display:block}
-.empty{padding:36px;text-align:center;color:var(--mut)}
-.err{padding:14px 18px;border-bottom:1px solid var(--bd)}.err:last-child{border:0}
-.chip{display:inline-block;padding:3px 10px;border-radius:14px;background:#eef3fb;margin:2px;font-size:12.5px}
-@media(max-width:860px){aside{transform:translateX(-100%);transition:.2s}aside.on{transform:none}main{margin-left:0}#menu{display:inline-block}.g2{grid-template-columns:1fr}.wrap{padding:14px}}
+.bars .r{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}.bars .n{width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bars .b{flex:1;height:8px;background:#eef1f6;border-radius:4px;overflow:hidden}.bars .b i{display:block;height:100%;background:var(--acc)}
+.ev{border-bottom:1px solid var(--bd)}.ev>.h{padding:10px 16px;display:flex;gap:12px;align-items:center;cursor:pointer}.ev>.h:hover{background:#f7f9fd}.ev>.b{display:none;padding:0 16px 16px}.ev.on>.b{display:block}
+.note{padding:10px 0;border-bottom:1px solid var(--bd)}
+label{display:block;font-size:12.5px;color:var(--mut);margin:12px 0 4px}
+.modal{position:fixed;inset:0;background:#0006;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}.modal.on{display:flex}
+.mbox{background:#fff;border-radius:10px;width:100%;max-width:640px}.mbox>h3{margin:0;padding:15px 20px;border-bottom:1px solid var(--bd);display:flex;justify-content:space-between}.mbox .bd{padding:20px}.x{background:none;border:0;font-size:22px;color:var(--mut)}
+.toast{position:fixed;right:20px;bottom:20px;background:#222;color:#fff;padding:10px 16px;border-radius:6px;z-index:99;display:none}
+.m{display:inline-block;min-width:56px;text-align:center;padding:2px 7px;border-radius:4px;color:#fff;font-weight:600;font-size:12px}.m-GET{background:#2f80ed}.m-POST{background:#27ae60}.m-DELETE{background:var(--err)}.m-PUT,.m-PATCH{background:var(--warn)}
+.op{border:1px solid var(--bd);border-radius:8px;margin-bottom:8px;background:#fff}.op>.h{padding:10px 14px;display:flex;gap:12px;align-items:center;cursor:pointer}.op>.h:hover{background:#f7f9fd}.op>.b{display:none;padding:14px;border-top:1px solid var(--bd)}.op.on>.b{display:block}
+.chip{display:inline-block;padding:2px 10px;border-radius:14px;background:#eef3fb;margin:2px;font-size:12.5px}
+.sw{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}.sw:last-child{border:0}.sw>div{flex:1}
+@media(max-width:900px){aside{transform:translateX(-100%);transition:.2s}aside.on{transform:none}main{margin-left:0}#menu{display:inline-block}.g2{grid-template-columns:1fr}.wrap{padding:12px}
+.iss,.ihead{grid-template-columns:22px 1fr 60px}.iss>.c4,.iss>.c5,.iss>.c6,.ihead>.c4,.ihead>.c5,.ihead>.c6{display:none}}
 </style>
 </head>
 <body>
-
-<div id="login"><form class="lbox" id="lf">
-  <h1>Status Panel</h1><p>Войдите мастер-ключом (API_SECRET_KEY)</p>
-  <input id="lkey" type="password" placeholder="Мастер-ключ" autocomplete="current-password" required>
-  <div id="lerr" style="color:var(--err);margin:8px 0;min-height:18px"></div>
-  <button class="btn" style="width:100%">Войти</button>
-</form></div>
+<div id="login"><form class="lbox" id="lf"><h1>Status Panel</h1><p>Мастер-ключ (API_SECRET_KEY)</p>
+<input id="lkey" type="password" placeholder="Мастер-ключ" required><div id="lerr" style="color:var(--err);min-height:20px;margin:6px 0"></div><button class="btn" style="width:100%">Войти</button></form></div>
 
 <div id="app">
-<aside id="side">
-  <div class="logo"><i></i>Status Panel</div>
-  <nav>
-    <div class="grp">Управление</div>
-    <a data-p="dash">📊 Обзор</a><a data-p="services">🧩 Услуги</a><a data-p="errors">🐞 Ошибки</a><a data-p="clients">👥 Клиенты</a>
-    <div class="grp">Разработчикам</div>
-    <a data-p="docs">📖 API документация</a><a data-p="snip">🧰 Скрипты интеграции</a>
-    <div class="grp">Ссылки</div>
-    <a href="/docs" target="_blank">🔗 Swagger UI</a><a href="/llms.txt" target="_blank">🤖 llms.txt</a>
-  </nav>
-  <div class="sfoot"><span id="host"></span><br><a href="#" id="logout" style="color:#9fb0c8">Выйти →</a></div>
-</aside>
-<main>
-  <header><div class="row"><button class="btn sec sm" id="menu">☰</button><h2 id="title"></h2></div>
-    <div class="hr"><span class="mut" id="clock"></span><button class="btn sec sm" id="refresh">⟳ Обновить</button></div></header>
-  <div class="wrap" id="view"></div>
-</main>
-</div>
-
+<aside id="side"><div class="logo"><i></i>Status Panel</div>
+<nav>
+ <div class="grp">Мониторинг</div>
+ <a href="#dash">📊 Обзор</a><a href="#issues">🐞 Issues <span class="n" id="nopen" style="display:none"></span></a><a href="#releases">🏷 Релизы</a><a href="#alerts">🔔 Оповещения</a>
+ <div class="grp">Управление</div>
+ <a href="#services">🧩 Услуги</a><a href="#clients">👥 Клиенты</a>
+ <div class="grp">Разработчикам</div>
+ <a href="#docs">📖 API документация</a><a href="#snip">🧰 Скрипты (SDK)</a>
+ <div class="grp">Ссылки</div><a href="/docs" target="_blank">Swagger UI</a><a href="/llms.txt" target="_blank">llms.txt</a>
+</nav><div class="sfoot"><span id="host"></span><br><a href="#" id="logout" style="color:#97a6bf">Выйти →</a></div></aside>
+<main><header><button class="btn sec sm" id="menu">☰</button><h2 id="title"></h2><span class="sp"></span>
+ <select id="svsel" title="Услуга"></select><button class="btn sec sm" id="refresh">⟳</button></header>
+<div class="wrap" id="view"></div></main></div>
 <div class="modal" id="modal"><div class="mbox"><h3><span id="mt"></span><button class="x" onclick="closeM()">×</button></h3><div class="bd" id="mb"></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let KEY=sessionStorage.getItem('mk')||'',SERV=[],STATS=null,SPEC=null,page='dash';
-const ST={online:['#27ae60','Работает'],degraded:['#f2994a','Сбои'],maintenance:['#9b51e0','Работы'],offline:['#eb5757','Недоступен'],unknown:['#7a8699','Неизвестно']};
-const TITLES={dash:'Обзор',services:'Услуги',errors:'Ошибки',clients:'Клиенты',docs:'API документация',snip:'Скрипты интеграции'};
+const LS={get:(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+let KEY=sessionStorage.getItem('mk')||'',SERV=[],SPEC=null,SVC=LS.get('svc',''),F={status:'open',q:'',level:'',environment:'',release:'',sort:'last_seen',period_h:336,assignee:''},SEL=new Set(),OFFSET=0;
+const ST={online:['Работает'],degraded:['Сбои'],maintenance:['Работы'],offline:['Недоступен'],unknown:['Неизвестно']};
+const TITLES={dash:'Обзор',issues:'Issues',issue:'Issue',releases:'Релизы',alerts:'Правила оповещений',services:'Услуги',clients:'Клиенты',docs:'API документация',snip:'Скрипты (SDK)'};
+const COL={fatal:'#9b1c31',error:'#e5484d',warning:'#f2a03d'};
 
 async function api(path,opt={}){
   const r=await fetch(path,{...opt,headers:{'X-API-Key':KEY,'Content-Type':'application/json',...(opt.headers||{})}});
-  let d;const txt=await r.text();try{d=JSON.parse(txt)}catch{d=txt}
-  if(r.status===401&&path!=='/api/stats')logout();
-  return {ok:r.ok,status:r.status,data:d};
+  const t=await r.text();let d;try{d=JSON.parse(t)}catch{d=t}
+  if(r.status===401&&path.startsWith('/api/stats'))logout();
+  return{ok:r.ok,status:r.status,data:d};
 }
-function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2600)}
-function copy(t){navigator.clipboard.writeText(t).then(()=>toast('Скопировано'),()=>toast('Не удалось скопировать'))}
+const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b||{})});
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2500)};
+const copy=t=>navigator.clipboard.writeText(t).then(()=>toast('Скопировано'),()=>toast('Не удалось'));
 function openM(t,h){$('#mt').textContent=t;$('#mb').innerHTML=h;$('#modal').classList.add('on')}
-function closeM(){$('#modal').classList.remove('on')}
-$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
-const badge=s=>`<span class="badge b-${esc(s)}">${esc((ST[s]||[0,s])[1])}</span>`;
+function closeM(){$('#modal').classList.remove('on')}$('#modal').onclick=e=>{if(e.target.id==='modal')closeM()};
+const badge=(c,t)=>`<span class="badge b-${esc(c)}">${esc(t??c)}</span>`;
 const ago=iso=>{if(!iso)return'—';const s=(Date.now()-new Date(iso))/1000;if(s<60)return'только что';if(s<3600)return Math.floor(s/60)+' мин назад';if(s<86400)return Math.floor(s/3600)+' ч назад';return Math.floor(s/86400)+' д назад'};
+const dt=iso=>iso?new Date(iso).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
+const who=()=>{let w=LS.get('who','');if(!w){w=prompt('Ваше имя (для назначений и комментариев):','admin')||'admin';LS.set('who',w)}return w};
+const sname=id=>(SERV.find(s=>s.service_id===id)||{}).name||id;
+const q=o=>new URLSearchParams(Object.entries(o).filter(([,v])=>v!==''&&v!=null)).toString();
 
-$('#lf').onsubmit=async e=>{e.preventDefault();KEY=$('#lkey').value.trim();const r=await api('/api/stats');
-  if(r.ok){sessionStorage.setItem('mk',KEY);start()}else{KEY='';$('#lerr').textContent='Неверный мастер-ключ'}};
+/* ---------- графики ---------- */
+function spark(a,w=100,h=26){const m=Math.max(1,...a),bw=w/a.length;return`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${a.map((v,i)=>`<rect x="${i*bw+.5}" y="${h-(v?Math.max(2,v/m*h):1)}" width="${bw-1.5}" height="${v?Math.max(2,v/m*h):1}" rx="1" fill="${v?'#e5484d':'#e5e9f1'}"/>`).join('')}</svg>`}
+function chart(ts,h=170){
+  const S=ts.series,n=S.fatal.length,tot=i=>S.fatal[i]+S.error[i]+S.warning[i],m=Math.max(1,...Array.from({length:n},(_,i)=>tot(i))),W=800,bw=W/n,H=h-22;
+  let g='';for(let i=0;i<n;i++){let y=H;const t=new Date(new Date(ts.start).getTime()+i*ts.bucket_seconds*1000).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+    for(const lv of['fatal','error','warning']){const v=S[lv][i];if(!v)continue;const bh=v/m*(H-8);y-=bh;g+=`<rect x="${i*bw+2}" y="${y}" width="${bw-4}" height="${bh}" fill="${COL[lv]}" rx="2"><title>${t} · ${lv}: ${v}</title></rect>`}
+    g+=`<rect x="${i*bw}" y="0" width="${bw}" height="${H}" fill="transparent"><title>${t} · всего ${tot(i)}</title></rect>`}
+  const lab=[0,Math.floor(n/2),n-1].map(i=>`<text x="${i*bw+bw/2}" y="${h-4}" font-size="11" fill="#74809a" text-anchor="${i?i===n-1?'end':'middle':'start'}">${new Date(new Date(ts.start).getTime()+i*ts.bucket_seconds*1000).toLocaleString('ru',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</text>`).join('');
+  return`<svg viewBox="0 0 ${W} ${h}" style="width:100%;height:${h}px"><line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="#e2e7ef"/>${g}${lab}</svg>`;
+}
+const periodSel=(id,v)=>`<div class="seg" id="${id}">${[[24,'24ч'],[168,'7д'],[720,'30д']].map(([h,l])=>`<a data-h="${h}" class="${h==v?'on':''}">${l}</a>`).join('')}</div>`;
+
+/* ---------- старт и роутер ---------- */
+$('#lf').onsubmit=async e=>{e.preventDefault();KEY=$('#lkey').value.trim();const r=await api('/api/stats');if(r.ok){sessionStorage.setItem('mk',KEY);start()}else{KEY='';$('#lerr').textContent='Неверный ключ'}};
 function logout(){sessionStorage.removeItem('mk');KEY='';$('#app').style.display='none';$('#login').style.display='flex'}
-$('#logout').onclick=e=>{e.preventDefault();logout()};
-$('#menu').onclick=()=>$('#side').classList.toggle('on');
-$('#refresh').onclick=()=>go(page);
-$$('nav a[data-p]').forEach(a=>a.onclick=()=>{go(a.dataset.p);$('#side').classList.remove('on')});
-setInterval(()=>$('#clock').textContent=new Date().toLocaleTimeString('ru'),1000);
-
-async function start(){$('#login').style.display='none';$('#app').style.display='block';$('#host').textContent=location.host;go(page)}
-async function load(){
-  const [a,b]=await Promise.all([api('/api/stats'),api('/api/services?include_keys=1')]);
-  STATS=a.data;SERV=b.data.services||[];
-}
-async function go(p){
-  page=p;$('#title').textContent=TITLES[p];$$('nav a[data-p]').forEach(a=>a.classList.toggle('on',a.dataset.p===p));
-  $('#view').innerHTML='<div class="empty">Загрузка…</div>';
-  await load();({dash,services,errors,clients,docs,snip})[p]();
-}
+$('#logout').onclick=e=>{e.preventDefault();logout()};$('#menu').onclick=()=>$('#side').classList.toggle('on');
+$('#refresh').onclick=route;window.onhashchange=()=>{$('#side').classList.remove('on');route()};
+async function start(){$('#login').style.display='none';$('#app').style.display='block';$('#host').textContent=location.host;await loadServ();route()}
+async function loadServ(){const r=await api('/api/services?include_keys=1');SERV=r.data.services||[];
+  if(SVC&&!SERV.find(s=>s.service_id===SVC))SVC='';
+  $('#svsel').innerHTML='<option value="">Все услуги</option>'+SERV.map(s=>`<option value="${esc(s.service_id)}" ${s.service_id===SVC?'selected':''}>${esc(s.name)}</option>`).join('');
+  const st=await api('/api/stats');const n=Object.values(st.data.open_errors||{}).reduce((a,b)=>a+b,0);const e=$('#nopen');e.style.display=n?'':'none';e.textContent=n}
+$('#svsel').onchange=e=>{SVC=e.target.value;LS.set('svc',SVC);route()};
+async function route(){
+  const h=(location.hash||'#dash').slice(1),[p,arg]=h.split('/');const pg=PAGES[p]?p:'dash';
+  $('#title').textContent=TITLES[pg];$$('nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+(pg==='issue'?'issues':pg)));
+  $('#svsel').style.display=['services','clients','docs','snip','issue'].includes(pg)?'none':'';
+  $('#view').innerHTML='<div class="empty">Загрузка…</div>';await loadServ().catch(()=>{});await PAGES[pg](arg)}
 
 /* ---------- Обзор ---------- */
-function dash(){
-  const oe=Object.values(STATS.open_errors||{}).reduce((a,b)=>a+b,0),bs=STATS.by_status||{},tot=SERV.length||1;
-  const stat=(c,i,n,l)=>`<div class="card stat"><div class="ic" style="background:${c}">${i}</div><div><b>${n}</b><span>${l}</span></div></div>`;
-  const bar=Object.keys(ST).filter(k=>bs[k]).map(k=>`<div style="width:${bs[k]/tot*100}%;background:${ST[k][0]}"></div>`).join('');
-  const leg=Object.keys(bs).map(k=>`<span><i style="background:${(ST[k]||ST.unknown)[0]}"></i>${esc((ST[k]||[0,k])[1])}: <b>${bs[k]}</b></span>`).join('');
-  const rec=[...SERV].sort((a,b)=>(b.updated_at||'').localeCompare(a.updated_at||'')).slice(0,8);
-  $('#view').innerHTML=`<div class="grid g4">${stat('#2f80ed','🧩',STATS.services_count,'Услуг')}${stat('#27ae60','👥',STATS.clients_count,'Клиентов')}${stat('#9b51e0','🔗',STATS.links_count,'Привязок')}${stat(oe?'#eb5757':'#27ae60','🐞',oe,'Открытых ошибок')}</div>
-  <div class="card" style="margin-top:16px"><h3>Состояние услуг</h3><div class="bd">${SERV.length?`<div class="bar">${bar}</div><div class="leg">${leg}</div>`:'<div class="mut">Услуг пока нет</div>'}</div></div>
-  <div class="card" style="margin-top:16px"><h3>Последние обновления <a class="btn sm sec" onclick="go('services')">Все услуги</a></h3><div class="tw">${svcTable(rec)}</div></div>`;
-  bindRows();
+let DH=24;
+async function dash(){
+  const [ts,top,st]=await Promise.all([api('/api/timeseries?'+q({service_id:SVC,hours:DH})),api('/api/issues?'+q({service_id:SVC,status:'open',sort:'freq',period_h:DH,limit:6})),api('/api/stats')]);
+  const T=ts.data,items=top.data.items||[],S=st.data,by=S.by_status||{};
+  const lv=l=>T.series[l].reduce((a,b)=>a+b,0);
+  const stat=(l,v,s='',c='')=>`<div class="card stat"><span>${l}</span><b ${c?`style="color:${c}"`:''}>${v}</b><small>${s}</small></div>`;
+  $('#view').innerHTML=`<div class="grid g4">${stat('События',T.total,'за период')}${stat('Открытых issues',top.data.total,'нерешённых')}${stat('Fatal',lv('fatal'),'',COL.fatal)}${stat('Услуг',SERV.length,Object.entries(by).map(([k,v])=>v+' '+(ST[k]||[k])[0].toLowerCase()).join(' · '))}</div>
+  <div class="card" style="margin-top:14px"><h3>События ${periodSel('dp',DH)}</h3><div class="bd">${chart(T,190)}<div class="row mut" style="margin-top:6px"><span><i style="color:${COL.fatal}">■</i> fatal</span><span><i style="color:${COL.error}">■</i> error</span><span><i style="color:${COL.warning}">■</i> warning</span></div></div></div>
+  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Самые частые issues <a class="btn sm sec" href="#issues">Все</a></h3>${items.length?items.map(i=>issRow(i,false)).join(''):'<div class="empty">Нет открытых issues 🎉</div>'}</div>
+  <div class="card"><h3>Услуги</h3>${SERV.map(s=>`<div class="sw"><div><b>${esc(s.name)}</b><br><span class="mut mono">${esc(s.service_id)}</span></div>${badge(s.status,(ST[s.status]||[s.status])[0])}${(S.open_errors||{})[s.service_id]?`<span class="badge b-open">${S.open_errors[s.service_id]}</span>`:''}</div>`).join('')||'<div class="empty">Нет услуг</div>'}</div></div>`;
+  $$('#dp a').forEach(a=>a.onclick=()=>{DH=+a.dataset.h;dash()});bindIss();
 }
 
-/* ---------- Услуги ---------- */
-function svcTable(list){
-  if(!list.length)return'<div class="empty">Нет услуг</div>';
-  const oe=STATS.open_errors||{};
-  return`<table><thead><tr><th>Услуга</th><th>Статус</th><th>Сообщение</th><th>Ошибки</th><th>Обновлено</th></tr></thead><tbody>${list.map(s=>`<tr class="click" data-s="${esc(s.service_id)}"><td><b>${esc(s.name)}</b><br><code class="mut">${esc(s.service_id)}</code></td><td>${badge(s.status)}</td><td>${esc(s.message)}</td><td>${oe[s.service_id]?`<span class="badge b-open">${oe[s.service_id]}</span>`:'<span class="mut">0</span>'}</td><td class="mut">${ago(s.updated_at)}</td></tr>`).join('')}</tbody></table>`;
+/* ---------- Issues ---------- */
+function issRow(i,sel=true){
+  const own=i.assignee?`<span class="av" title="${esc(i.assignee)}">${esc(i.assignee.replace('@','')[0]||'?').toUpperCase()}</span>`:'';
+  return`<div class="iss l-${esc(i.level)} ${i.status!=='open'?'done':''}" data-id="${i.id}">
+  <div>${sel?`<input type="checkbox" class="ck" data-id="${i.id}" ${SEL.has(i.id)?'checked':''} onclick="event.stopPropagation()">`:''}</div>
+  <div style="min-width:0"><h4>${esc(i.message.split('\n')[0])}</h4><div class="sub">${i.culprit?`<code>${esc(i.culprit)}</code> · `:''}${esc(sname(i.service_id))}</div>
+   <div class="sub">${badge(i.level)} ${i.status!=='open'?badge(i.status):''} ${i.regressions?'<span class="badge" style="background:var(--mnt)">♻ регрессия</span>':''} ${i.release_last?`<span class="tag">${esc(i.release_last)}</span>`:''}${i.environment?`<span class="tag">${esc(i.environment)}</span>`:''} <span title="${dt(i.first_seen)}">впервые ${ago(i.first_seen)}</span> · <span title="${dt(i.last_seen)}">последний ${ago(i.last_seen)}</span>${i.notes_count?` · 💬 ${i.notes_count}`:''}</div></div>
+  <div class="c4">${spark(i.spark||[])}</div><div class="num c4"><b>${i.events_period??i.count}</b><small>за период</small></div><div class="num c5"><b>${i.users||0}</b><small>польз.</small></div><div class="c6">${own}<span class="mut">${esc(i.assignee||'—')}</span></div></div>`;
 }
-function bindRows(){$$('tr[data-s]').forEach(r=>r.onclick=()=>svcModal(r.dataset.s))}
-function services(){
-  $('#view').innerHTML=`<div class="tools"><input id="q" placeholder="Поиск по названию / ID…"><select id="fs"><option value="">Все статусы</option>${Object.keys(ST).map(k=>`<option value="${k}">${ST[k][1]}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="add">+ Новая услуга</button></div><div class="card tw" id="st"></div>`;
-  const draw=()=>{const q=$('#q').value.toLowerCase(),f=$('#fs').value;$('#st').innerHTML=svcTable(SERV.filter(s=>(!f||s.status===f)&&(s.name+s.service_id).toLowerCase().includes(q)));bindRows()};
-  $('#q').oninput=draw;$('#fs').onchange=draw;draw();$('#add').onclick=newSvc;
+function bindIss(){$$('.iss').forEach(r=>r.onclick=()=>location.hash='issue/'+r.dataset.id)}
+async function issues(){
+  const fx=(await api('/api/facets?'+q({service_id:SVC}))).data;
+  $('#view').innerHTML=`<div class="tools"><div class="seg" id="fst">${[['open','Нерешённые'],['resolved','Решённые'],['muted','Игнор'],['all','Все']].map(([k,l])=>`<a data-k="${k}" class="${F.status===k?'on':''}">${l}</a>`).join('')}</div>
+  <input id="fq" placeholder="🔍 Поиск по тексту / функции / стеку" value="${esc(F.q)}" style="flex:1;min-width:220px">
+  <select id="fl"><option value="">Уровень</option>${['fatal','error','warning'].map(l=>`<option ${F.level===l?'selected':''}>${l}</option>`).join('')}</select>
+  <select id="fe"><option value="">Окружение</option>${(fx.environments||[]).map(l=>`<option ${F.environment===l?'selected':''}>${esc(l)}</option>`).join('')}</select>
+  <select id="fr"><option value="">Релиз</option>${(fx.releases||[]).map(l=>`<option ${F.release===l?'selected':''}>${esc(l)}</option>`).join('')}</select>
+  <select id="fa"><option value="">Любой исполнитель</option><option value="me_none" ${F.assignee==='me_none'?'selected':''}>Не назначены</option></select>
+  <select id="fo">${[['last_seen','Последние'],['first_seen','Новые'],['freq','Частые'],['count','Всего событий'],['users','По пользователям']].map(([k,l])=>`<option value="${k}" ${F.sort===k?'selected':''}>${l}</option>`).join('')}</select>
+  <select id="fp">${[[24,'24 часа'],[168,'7 дней'],[336,'14 дней'],[720,'30 дней']].map(([k,l])=>`<option value="${k}" ${F.period_h==k?'selected':''}>${l}</option>`).join('')}</select></div>
+  <div class="bulk" id="bulk"><b id="bn"></b><span class="sp" style="flex:1"></span><button class="btn grn sm" data-b="resolved">✓ Решено</button><button class="btn sec sm" data-b="muted">🔕 Игнор</button><button class="btn sec sm" data-b="open">↺ Открыть</button><button class="btn red sm" data-b="delete">Удалить</button></div>
+  <div class="card"><div class="ihead"><span><input type="checkbox" id="all"></span><span>Issue</span><span class="c4">График</span><span class="c4 r">События</span><span class="c5 r">Польз.</span><span class="c6">Исполнитель</span></div><div id="il"></div><div id="more" style="padding:12px;text-align:center"></div></div>`;
+  const bind=(id,k,num)=>{$(id).onchange=e=>{F[k]=num?+e.target.value:e.target.value;OFFSET=0;load()}};
+  bind('#fl','level');bind('#fe','environment');bind('#fr','release');bind('#fa','assignee');bind('#fo','sort');bind('#fp','period_h',1);
+  $('#fq').onkeydown=e=>{if(e.key==='Enter'){F.q=e.target.value;OFFSET=0;load()}};
+  $$('#fst a').forEach(a=>a.onclick=()=>{F.status=a.dataset.k;OFFSET=0;$$('#fst a').forEach(x=>x.classList.toggle('on',x===a));load()});
+  $$('#bulk [data-b]').forEach(b=>b.onclick=async()=>{const s=b.dataset.b;if(s==='delete'&&!confirm('Удалить '+SEL.size+' issue навсегда?'))return;const r=await post('/api/issues/bulk',{ids:[...SEL],status:s});toast('Обновлено: '+r.data.updated);SEL.clear();load()});
+  $('#all').onchange=e=>{$$('.ck').forEach(c=>{c.checked=e.target.checked;e.target.checked?SEL.add(+c.dataset.id):SEL.delete(+c.dataset.id)});selUI()};
+  SEL.clear();load();
 }
-function newSvc(){
-  openM('Новая услуга',`<label>ID (латиница, уникальный)</label><input id="ns_id" placeholder="site_main"><label>Название</label><input id="ns_name" placeholder="Основной сайт"><label>Начальный статус</label><select id="ns_st">${['online','degraded','maintenance','offline'].map(k=>`<option>${k}</option>`).join('')}</select><div style="margin-top:18px"><button class="btn" id="ns_ok">Создать</button></div>`);
-  $('#ns_ok').onclick=async()=>{const r=await api('/api/services',{method:'POST',body:JSON.stringify({service_id:$('#ns_id').value,name:$('#ns_name').value,status:$('#ns_st').value})});
-    if(r.ok){closeM();toast('Услуга создана');go('services')}else toast(r.data.detail||'Ошибка')};
+function selUI(){const b=$('#bulk');b.style.display=SEL.size?'flex':'none';$('#bn').textContent='Выбрано: '+SEL.size}
+async function load(append){
+  const r=await api('/api/issues?'+q({...F,service_id:SVC,limit:25,offset:OFFSET}));const d=r.data,list=$('#il');
+  if(!append)list.innerHTML='';
+  list.insertAdjacentHTML('beforeend',d.items.map(i=>issRow(i)).join('')||(append?'':'<div class="empty">Ничего не найдено 🎉</div>'));
+  bindIss();$$('.ck').forEach(c=>c.onchange=()=>{c.checked?SEL.add(+c.dataset.id):SEL.delete(+c.dataset.id);selUI()});
+  const shown=OFFSET+d.items.length;$('#more').innerHTML=shown<d.total?`<button class="btn sec" id="lm">Показать ещё (${d.total-shown})</button>`:`<span class="mut">Всего: ${d.total}</span>`;
+  if($('#lm'))$('#lm').onclick=()=>{OFFSET+=25;load(true)};
+}
+
+/* ---------- Issue ---------- */
+function stackHtml(stack){
+  if(!stack)return'<div class="mut" style="padding:12px">Стек не передан</div>';
+  const V=/site-packages|node_modules|dist-packages|\/usr\/lib|<frozen/;
+  const lines=stack.split('\n').filter(l=>l.trim());
+  return`<div class="stk">${lines.map(l=>{
+    const py=l.match(/^\s*File "(.+?)", line (\d+), in (.+)$/),js=l.match(/^\s*at (?:(.+?) \()?(.+?):(\d+)(?::\d+)?\)?$/);
+    if(py)return`<div class="fr ${V.test(py[1])?'vend':'own'}"><b>${esc(py[1])}</b> строка <span class="ln">${py[2]}</span> в <i>${esc(py[3])}</i></div>`;
+    if(js)return`<div class="fr ${V.test(js[2])?'vend':'own'}"><i>${esc(js[1]||'<anonymous>')}</i> <b>${esc(js[2])}</b>:<span class="ln">${js[3]}</span></div>`;
+    return`<div class="fr">${esc(l)}</div>`}).join('')}</div>`;
+}
+const bars=(a,t)=>{const m=Math.max(1,...a.map(x=>x.count));return a.length?`<div class="bars"><b>${esc(t)}</b>${a.map(x=>`<div class="r"><span class="n" title="${esc(x.value)}">${esc(x.value)}</span><span class="b"><i style="width:${x.count/m*100}%"></i></span><span class="mut">${x.count}</span></div>`).join('')}</div>`:''};
+let IH=24,ITAB='d';
+async function issue(id){
+  const [r,ts]=await Promise.all([api('/api/issues/'+id),api(`/api/issues/${id}/timeseries?hours=${IH}`)]);
+  if(!r.ok){$('#view').innerHTML='<div class="card empty">Issue не найдена</div>';return}
+  const I=r.data.issue,notes=r.data.notes,ev=r.data.latest_event,bd=I.breakdown||{};
+  const act=(s,l,c)=>`<button class="btn ${c} sm" onclick="setIssue(${I.id},{status:'${s}'})">${l}</button>`;
+  const stat=(l,v,s='')=>`<div class="card stat"><span>${l}</span><b style="font-size:21px">${v}</b><small>${s}</small></div>`;
+  $('#view').innerHTML=`<div class="row" style="margin-bottom:10px"><a href="#issues">← Issues</a></div>
+  <div class="card"><div class="bd"><div class="row">${badge(I.level)}${badge(I.status)}${I.regressions?`<span class="badge" style="background:var(--mnt)">♻ регрессий: ${I.regressions}</span>`:''}<span class="mut">#${I.id} · ${esc(sname(I.service_id))}</span><span class="sp" style="flex:1"></span>
+   ${I.status==='open'?act('resolved','✓ Решено','grn')+act('muted','🔕 Игнорировать','sec'):act('open','↺ Открыть снова','sec')}
+   <button class="btn sec sm" onclick="assign(${I.id},'${esc(I.assignee)}')">🙋 ${I.assignee?esc(I.assignee):'Назначить'}</button><button class="btn red sm" onclick="delIssue(${I.id})">Удалить</button></div>
+   <h2 style="margin:12px 0 4px;word-break:break-word">${esc(I.message.split('\n')[0])}</h2>${I.culprit?`<div class="mono mut">📍 ${esc(I.culprit)}</div>`:''}</div></div>
+  <div class="grid g4" style="margin:14px 0">${stat('События',I.count,'всего')}${stat('Пользователи',I.users||0,'затронуто')}${stat('Впервые',ago(I.first_seen),dt(I.first_seen)+(I.release_first?' · '+esc(I.release_first):''))}${stat('Последний раз',ago(I.last_seen),dt(I.last_seen)+(I.release_last?' · '+esc(I.release_last):''))}</div>
+  <div class="card" style="margin-bottom:14px"><h3>События ${periodSel('ip',IH)}</h3><div class="bd">${chart(ts.data,150)}</div></div>
+  <div class="tabs" id="itabs"><a data-t="d" class="${ITAB==='d'?'on':''}">Детали</a><a data-t="e" class="${ITAB==='e'?'on':''}">События (${Math.min(I.count,100)})</a><a data-t="n" class="${ITAB==='n'?'on':''}">Активность (${notes.length})</a></div><div id="itab"></div>`;
+  $$('#ip a').forEach(a=>a.onclick=()=>{IH=+a.dataset.h;issue(id)});
+  $$('#itabs a').forEach(a=>a.onclick=()=>{ITAB=a.dataset.t;$$('#itabs a').forEach(x=>x.classList.toggle('on',x===a));tab(I,notes,ev)});tab(I,notes,ev);
+}
+async function tab(I,notes,ev){
+  const el=$('#itab');
+  if(ITAB==='d'){const bd=I.breakdown||{};
+    el.innerHTML=`<div class="grid g2"><div><div class="card"><h3>Стек вызовов</h3>${stackHtml(I.stack)}</div>
+      <div class="card" style="margin-top:14px"><h3>Сообщение</h3><div class="bd"><pre>${esc(I.message)}</pre></div></div>
+      ${ev&&Object.keys(ev.context||{}).length?`<div class="card" style="margin-top:14px"><h3>Контекст (последнее событие)</h3><div class="bd"><pre>${esc(JSON.stringify(ev.context,null,2))}</pre></div></div>`:''}</div>
+      <div class="card"><h3>Теги</h3><div class="bd">${Object.entries(bd).map(([k,v])=>bars(v,k)).join('<hr style="border:0;border-top:1px solid var(--bd)">')||'<span class="mut">Нет данных. Передавайте release, environment, user, tags</span>'}</div></div></div>`}
+  else if(ITAB==='e'){const r=await api(`/api/issues/${I.id}/events?limit=50`);
+    el.innerHTML=`<div class="card">${(r.data.events||[]).map(e=>`<div class="ev"><div class="h"><span class="mono mut">${dt(e.ts)}</span>${badge(e.level)}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.message.split('\n')[0])}</span>${e.release?`<span class="tag">${esc(e.release)}</span>`:''}${e.environment?`<span class="tag">${esc(e.environment)}</span>`:''}${e.user_id?`<span class="tag">👤 ${esc(e.user_id)}</span>`:''}</div>
+      <div class="b">${stackHtml(e.stack)}${Object.keys(e.tags||{}).length?`<div style="margin-top:8px">${Object.entries(e.tags).map(([k,v])=>`<span class="tag">${esc(k)}: ${esc(v)}</span>`).join('')}</div>`:''}${Object.keys(e.context||{}).length?`<pre style="margin-top:8px">${esc(JSON.stringify(e.context,null,2))}</pre>`:''}</div></div>`).join('')||'<div class="empty">Нет событий</div>'}</div>`;
+    $$('.ev>.h').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('on'))}
+  else{el.innerHTML=`<div class="card"><div class="bd"><textarea id="nt" placeholder="Комментарий…" style="min-height:70px;font-family:inherit"></textarea><button class="btn" style="margin-top:8px" id="nb">Добавить</button>
+    ${notes.map(n=>`<div class="note"><b>${esc(n.author)}</b> <span class="mut">${dt(n.ts)}</span><div>${esc(n.text)}</div></div>`).join('')}</div></div>`;
+    $('#nb').onclick=async()=>{const t=$('#nt').value.trim();if(!t)return;await post(`/api/issues/${I.id}/notes`,{text:t,author:who()});issue(I.id);ITAB='n'}}
+}
+async function setIssue(id,b){const r=await post('/api/issues/'+id,b);toast(r.ok?'Сохранено':'Ошибка');issue(id)}
+async function assign(id,cur){const v=prompt('Кому назначить (пусто — снять):',cur||who());if(v===null)return;await setIssue(id,{assignee:v})}
+async function delIssue(id){if(!confirm('Удалить issue и все события?'))return;await api('/api/issues/'+id,{method:'DELETE'});location.hash='issues'}
+
+/* ---------- Релизы ---------- */
+async function releases(){
+  const r=await api('/api/releases?'+q({service_id:SVC})),l=r.data.releases||[];
+  $('#view').innerHTML=`<div class="card tw">${l.length?`<table><thead><tr><th>Релиз</th><th>Услуга</th><th>Первое событие</th><th>Последнее</th><th>События</th><th>Issues</th><th>Новые</th></tr></thead><tbody>${l.map(x=>`<tr class="click" onclick="F.release='${esc(x.release)}';SVC='${esc(x.service_id)}';location.hash='issues'"><td><span class="tag">${esc(x.release)}</span></td><td>${esc(sname(x.service_id))}</td><td>${dt(x.first_seen)}</td><td>${ago(x.last_seen)}</td><td>${x.events}</td><td>${x.issues}</td><td>${x.new_issues?`<span class="badge b-error">${x.new_issues} новых</span>`:'<span class="mut">0</span>'}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Релизов нет. Передавайте <code>release</code> в запросе или задайте <code>APP_RELEASE</code> в SDK-скрипте</div>'}</div>`;
+}
+
+/* ---------- Оповещения ---------- */
+async function alerts(){
+  const list=SVC?SERV.filter(s=>s.service_id===SVC):SERV;
+  if(!list.length){$('#view').innerHTML='<div class="card empty">Нет услуг</div>';return}
+  const rs=await Promise.all(list.map(s=>api(`/api/services/${s.service_id}/alert-rules`)));
+  $('#view').innerHTML=list.map((s,i)=>{const r=rs[i].data.rules,id=esc(s.service_id);
+    const sw=(k,t,d)=>`<div class="sw"><div><b>${t}</b><br><span class="mut">${d}</span></div><input type="checkbox" data-k="${k}" ${r[k]?'checked':''} style="width:18px;height:18px"></div>`;
+    return`<div class="card" style="margin-bottom:14px" data-s="${id}"><h3>${esc(s.name)} <code class="mut">${id}</code></h3><div class="bd">
+    ${sw('on_new','Новая ошибка','Уведомлять, когда появляется новый issue')}${sw('on_regression','Регрессия','Issue вернулся после «Решено»')}${sw('notify_warnings','Warning-уровень','По умолчанию warning не шлётся в Telegram')}
+    <div class="sw"><div><b>Всплеск</b><br><span class="mut">Уведомить, если одна ошибка случилась N раз за час (0 — выкл.)</span></div><input type="number" min="0" data-k="spike_per_hour" value="${r.spike_per_hour}" style="width:90px"></div>
+    <div class="sw"><div><b>Пауза между повторами</b><br><span class="mut">Секунд между оповещениями об одной ошибке</span></div><input type="number" min="10" data-k="cooldown_sec" value="${r.cooldown_sec}" style="width:90px"></div>
+    <button class="btn" style="margin-top:12px" onclick="saveRules('${id}',this)">Сохранить</button></div></div>`}).join('');
+}
+async function saveRules(id,b){const card=b.closest('.card'),body={};card.querySelectorAll('[data-k]').forEach(i=>body[i.dataset.k]=i.type==='checkbox'?i.checked:+i.value);
+  const r=await api(`/api/services/${id}/alert-rules`,{method:'PUT',body:JSON.stringify(body)});toast(r.ok?'Сохранено':'Ошибка')}
+
+/* ---------- Услуги / клиенты ---------- */
+async function services(){
+  const st=(await api('/api/stats')).data,oe=st.open_errors||{};
+  $('#view').innerHTML=`<div class="tools"><input id="sq" placeholder="Поиск…" style="min-width:240px"><span class="sp" style="flex:1"></span><button class="btn" id="add">+ Новая услуга</button></div><div class="card tw" id="stb"></div>`;
+  const draw=()=>{const t=$('#sq').value.toLowerCase(),l=SERV.filter(s=>(s.name+s.service_id).toLowerCase().includes(t));
+    $('#stb').innerHTML=l.length?`<table><thead><tr><th>Услуга</th><th>Статус</th><th>Сообщение</th><th>Issues</th><th>Обновлено</th></tr></thead><tbody>${l.map(s=>`<tr class="click" data-s="${esc(s.service_id)}"><td><b>${esc(s.name)}</b><br><code class="mut">${esc(s.service_id)}</code></td><td>${badge(s.status,(ST[s.status]||[s.status])[0])}</td><td>${esc(s.message)}</td><td>${oe[s.service_id]?`<span class="badge b-open">${oe[s.service_id]}</span>`:'0'}</td><td class="mut">${ago(s.updated_at)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Нет услуг</div>';
+    $$('tr[data-s]').forEach(r=>r.onclick=()=>svcModal(r.dataset.s))};
+  $('#sq').oninput=draw;draw();$('#add').onclick=()=>{openM('Новая услуга',`<label>ID</label><input id="ni" style="width:100%" placeholder="site_main"><label>Название</label><input id="nn" style="width:100%"><div style="margin-top:16px"><button class="btn" id="nk">Создать</button></div>`);
+    $('#nk').onclick=async()=>{const r=await post('/api/services',{service_id:$('#ni').value,name:$('#nn').value});if(r.ok){closeM();toast('Создано');services()}else toast(r.data.detail||'Ошибка')}};
 }
 async function svcModal(id){
-  const [r,er]=await Promise.all([api('/api/services/'+encodeURIComponent(id)),api('/api/errors?service_id='+encodeURIComponent(id)+'&status=open&limit=5')]);
-  if(!r.ok)return toast('Услуга не найдена');
-  const s=r.data.service,bound=r.data.bound_chat_ids||[],errs=er.data.errors||[];
-  openM(s.name,`<div class="row">${badge(s.status)}<code class="mut">${esc(s.service_id)}</code><span class="sp"></span><span class="mut">${ago(s.updated_at)}</span></div>
+  const r=await api('/api/services/'+encodeURIComponent(id));if(!r.ok)return;const s=r.data.service,b=r.data.bound_chat_ids||[];
+  openM(s.name,`<div class="row">${badge(s.status,(ST[s.status]||[s.status])[0])}<code class="mut">${esc(id)}</code></div>
   <label>API-ключ услуги</label><div class="row"><code class="key" style="flex:1;word-break:break-all">${esc(s.api_key)}</code><button class="btn sec sm" onclick="copy('${esc(s.api_key)}')">Копировать</button><button class="btn sec sm" onclick="rotate('${esc(id)}')">Перевыпустить</button></div>
-  <label>Обновить статус</label><div class="row"><select id="us" style="width:150px">${['online','degraded','maintenance','offline'].map(k=>`<option ${k===s.status?'selected':''}>${k}</option>`).join('')}</select><input id="um" style="flex:1" placeholder="Сообщение" value="${esc(s.message)}"></div>
-  <label class="row" style="color:var(--t)"><input type="checkbox" id="un" checked style="width:auto"> Уведомить клиентов в Telegram</label>
-  <button class="btn" style="margin-top:8px" onclick="pushStatus('${esc(id)}')">Применить</button>
-  <label>Клиенты (${bound.length})</label><div>${bound.map(c=>`<span class="chip">${c} <a onclick="unbind('${esc(id)}','${c}')" style="cursor:pointer;color:var(--err)">×</a></span>`).join('')||'<span class="mut">Нет привязок</span>'}</div>
+  <label>Статус</label><div class="row"><select id="us">${['online','degraded','maintenance','offline'].map(k=>`<option ${k===s.status?'selected':''}>${k}</option>`).join('')}</select><input id="um" style="flex:1" value="${esc(s.message)}"></div>
+  <label class="row" style="color:var(--t)"><input type="checkbox" id="un" checked> Уведомить клиентов</label><button class="btn" style="margin-top:6px" onclick="pushStatus('${esc(id)}')">Применить</button>
+  <label>Клиенты (${b.length})</label>${b.map(c=>`<span class="chip">${c} <a style="color:var(--err)" onclick="unbind('${esc(id)}','${c}')">×</a></span>`).join('')||'<span class="mut">Нет</span>'}
   <div class="row" style="margin-top:8px"><input id="bc" style="flex:1" placeholder="chat_id или @username"><button class="btn sec sm" onclick="bind('${esc(id)}')">Привязать</button></div>
-  <label>Открытые ошибки (${errs.length})</label>${errs.map(e=>`<div class="mono" style="margin:4px 0"><span class="badge b-${esc(e.level)}">${esc(e.level)}</span> ${esc((e.message||'').slice(0,90))} <span class="mut">×${e.count}</span></div>`).join('')||'<span class="mut">Нет</span>'}
-  <div class="row" style="margin-top:20px;border-top:1px solid var(--bd);padding-top:14px"><button class="btn sec sm" onclick="closeM();errSvc='${esc(id)}';go('errors')">Все ошибки</button><span class="sp"></span><button class="btn red sm" onclick="delSvc('${esc(id)}')">Удалить услугу</button></div>`);
+  <div class="row" style="margin-top:18px;border-top:1px solid var(--bd);padding-top:12px"><a onclick="closeM();SVC='${esc(id)}';location.hash='issues'">Открыть issues →</a><span style="flex:1"></span><button class="btn red sm" onclick="delSvc('${esc(id)}')">Удалить</button></div>`);
 }
-async function pushStatus(id){const r=await api('/api/notify',{method:'POST',body:JSON.stringify({service_id:id,status:$('#us').value,message:$('#um').value,notify:$('#un').checked})});
-  if(r.ok){toast(`Готово. Отправлено: ${r.data.sent_count}/${r.data.recipients_total}`);closeM();go(page)}else toast(r.data.detail||'Ошибка')}
-async function rotate(id){if(!confirm('Старый ключ перестанет работать. Продолжить?'))return;const r=await api(`/api/services/${id}/rotate-key`,{method:'POST'});if(r.ok){toast('Ключ перевыпущен');await load();svcModal(id)}}
-async function delSvc(id){if(!confirm('Удалить услугу '+id+' вместе с привязками и ошибками?'))return;const r=await api('/api/services/'+id,{method:'DELETE'});if(r.ok){closeM();toast('Удалено');go(page)}}
-async function bind(id){const c=$('#bc').value.trim();if(!c)return;const r=await api('/api/clients/bind',{method:'POST',body:JSON.stringify({service_id:id,client:c})});toast(r.ok?'Привязано':(r.data.detail||'Ошибка'));if(r.ok)svcModal(id)}
-async function unbind(id,c){const r=await api('/api/clients/unbind',{method:'POST',body:JSON.stringify({service_id:id,client:c})});toast(r.ok?'Отвязано':'Ошибка');svcModal(id)}
-
-/* ---------- Ошибки ---------- */
-let errSvc='';
-async function errors(){
-  if(!SERV.length){$('#view').innerHTML='<div class="card empty">Сначала создайте услугу</div>';return}
-  if(!errSvc||!SERV.find(s=>s.service_id===errSvc))errSvc=SERV[0].service_id;
-  $('#view').innerHTML=`<div class="tools"><select id="es">${SERV.map(s=>`<option value="${esc(s.service_id)}" ${s.service_id===errSvc?'selected':''}>${esc(s.name)} (${STATS.open_errors[s.service_id]||0})</option>`).join('')}</select><select id="ef"><option value="open">Открытые</option><option value="resolved">Решённые</option><option value="muted">Заглушённые</option><option value="all">Все</option></select><span class="sp"></span><button class="btn sec" id="ra">Закрыть все открытые</button></div><div class="card" id="el"></div>`;
-  const draw=async()=>{errSvc=$('#es').value;const r=await api(`/api/errors?service_id=${encodeURIComponent(errSvc)}&status=${$('#ef').value}&limit=100`);const l=r.data.errors||[];
-    $('#el').innerHTML=l.length?l.map(e=>`<div class="err"><div class="row"><span class="badge b-${esc(e.level)}">${esc(e.level)}</span><b style="flex:1">${esc(e.message)}</b><span class="badge b-${esc(e.status)}">${esc(e.status)}</span></div>
-      <div class="mut" style="margin:4px 0">×${e.count} · последний раз ${ago(e.last_seen)} · ${esc(e.runtime||'')}</div>
-      ${e.stack?`<details><summary class="mut" style="cursor:pointer">Стек</summary><pre>${esc(e.stack)}</pre></details>`:''}
-      <div class="row" style="margin-top:8px">${['resolved','muted','open'].filter(x=>x!==e.status).map(x=>`<button class="btn sec sm" onclick="setErr(${e.id},'${x}')">${{resolved:'✓ Решено',muted:'🔕 Заглушить',open:'↺ Открыть'}[x]}</button>`).join('')}</div></div>`).join(''):'<div class="empty">Ошибок нет 🎉</div>'};
-  $('#es').onchange=draw;$('#ef').onchange=draw;
-  $('#ra').onclick=async()=>{const r=await api(`/api/services/${encodeURIComponent(errSvc)}/resolve-errors`,{method:'POST'});toast(r.ok?`Закрыто: ${r.data.resolved}`:'Ошибка');go('errors')};
-  window._drawErr=draw;draw();
-}
-async function setErr(id,st){const r=await api(`/api/errors/${id}/status`,{method:'POST',body:JSON.stringify({status:st})});if(r.ok){await load();window._drawErr()}else toast('Ошибка')}
-
-/* ---------- Клиенты ---------- */
+async function pushStatus(id){const r=await post('/api/notify',{service_id:id,status:$('#us').value,message:$('#um').value,notify:$('#un').checked});toast(r.ok?`Отправлено ${r.data.sent_count}/${r.data.recipients_total}`:(r.data.detail||'Ошибка'));if(r.ok){closeM();route()}}
+async function rotate(id){if(!confirm('Старый ключ перестанет работать. Продолжить?'))return;await api(`/api/services/${id}/rotate-key`,{method:'POST'});await loadServ();svcModal(id)}
+async function delSvc(id){if(!confirm('Удалить услугу '+id+' со всеми данными?'))return;await api('/api/services/'+id,{method:'DELETE'});closeM();route()}
+async function bind(id){const c=$('#bc').value.trim();if(!c)return;const r=await post('/api/clients/bind',{service_id:id,client:c});toast(r.ok?'Привязано':(r.data.detail||'Ошибка'));if(r.ok)svcModal(id)}
+async function unbind(id,c){await post('/api/clients/unbind',{service_id:id,client:c});svcModal(id)}
 async function clients(){
-  const rs=await Promise.all(SERV.map(s=>api('/api/services/'+encodeURIComponent(s.service_id))));
-  const m={};rs.forEach((r,i)=>(r.data.bound_chat_ids||[]).forEach(c=>(m[c]=m[c]||[]).push(SERV[i])));
-  const ids=Object.keys(m);
-  $('#view').innerHTML=`<div class="tools"><button class="btn" id="bn">+ Привязать клиента</button></div><div class="card tw">${ids.length?`<table><thead><tr><th>chat_id</th><th>Услуги</th></tr></thead><tbody>${ids.map(c=>`<tr><td><code>${c}</code></td><td>${m[c].map(s=>`<span class="chip">${esc(s.name)} <a style="cursor:pointer;color:var(--err)" onclick="unbindC('${esc(s.service_id)}','${c}')">×</a></span>`).join('')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Привязок нет</div>'}</div>`;
-  $('#bn').onclick=()=>{openM('Привязать клиента',`<label>Услуга</label><select id="bs">${SERV.map(s=>`<option value="${esc(s.service_id)}">${esc(s.name)}</option>`).join('')}</select><label>chat_id или @username (клиент должен был запустить бота)</label><input id="bc"><div style="margin-top:16px"><button class="btn" id="bok">Привязать</button></div>`);
-    $('#bok').onclick=async()=>{const r=await api('/api/clients/bind',{method:'POST',body:JSON.stringify({service_id:$('#bs').value,client:$('#bc').value})});toast(r.ok?'Привязано':(r.data.detail||'Ошибка'));if(r.ok){closeM();clients()}}};
+  const rs=await Promise.all(SERV.map(s=>api('/api/services/'+encodeURIComponent(s.service_id)))),m={};
+  rs.forEach((r,i)=>(r.data.bound_chat_ids||[]).forEach(c=>(m[c]=m[c]||[]).push(SERV[i])));const ids=Object.keys(m);
+  $('#view').innerHTML=`<div class="tools"><button class="btn" id="bn2">+ Привязать клиента</button></div><div class="card tw">${ids.length?`<table><thead><tr><th>chat_id</th><th>Услуги</th></tr></thead><tbody>${ids.map(c=>`<tr><td><code>${c}</code></td><td>${m[c].map(s=>`<span class="chip">${esc(s.name)} <a style="color:var(--err)" onclick="unbindC('${esc(s.service_id)}','${c}')">×</a></span>`).join('')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Привязок нет</div>'}</div>`;
+  $('#bn2').onclick=()=>{openM('Привязать клиента',`<label>Услуга</label><select id="bs" style="width:100%">${SERV.map(s=>`<option value="${esc(s.service_id)}">${esc(s.name)}</option>`).join('')}</select><label>chat_id или @username</label><input id="bc" style="width:100%"><div style="margin-top:14px"><button class="btn" id="bok">Привязать</button></div>`);
+    $('#bok').onclick=async()=>{const r=await post('/api/clients/bind',{service_id:$('#bs').value,client:$('#bc').value});toast(r.ok?'Привязано':(r.data.detail||'Ошибка'));if(r.ok){closeM();clients()}}};
 }
-async function unbindC(s,c){await api('/api/clients/unbind',{method:'POST',body:JSON.stringify({service_id:s,client:c})});clients()}
+async function unbindC(s,c){await post('/api/clients/unbind',{service_id:s,client:c});clients()}
 
 /* ---------- Документация ---------- */
-function refSchema(s,d=0){
-  if(!s||d>5)return null;
-  if(s.$ref){const n=s.$ref.split('/').pop();return refSchema(SPEC.components.schemas[n],d+1)}
-  if(s.allOf)return Object.assign({},...s.allOf.map(x=>refSchema(x,d+1)||{}));
-  if('example' in s)return s.example;
-  if(s.type==='object'){const o={};for(const[k,v]of Object.entries(s.properties||{}))o[k]=refSchema(v,d+1);return o}
-  if(s.type==='array')return[refSchema(s.items,d+1)];
-  return s.enum?s.enum[0]:({string:'string',integer:0,number:0,boolean:true}[s.type]??null);
-}
+const _OPS=[];
+function refSchema(s,d=0){if(!s||d>5)return null;if(s.$ref)return refSchema(SPEC.components.schemas[s.$ref.split('/').pop()],d+1);if(s.allOf)return Object.assign({},...s.allOf.map(x=>refSchema(x,d+1)||{}));if('example' in s)return s.example;
+  if(s.type==='object'){const o={};for(const[k,v]of Object.entries(s.properties||{}))o[k]=refSchema(v,d+1);return o}if(s.type==='array')return[refSchema(s.items,d+1)];return s.enum?s.enum[0]:({string:'string',integer:0,number:0,boolean:true}[s.type]??null)}
 async function docs(){
-  if(!SPEC){const r=await fetch('/openapi.json');SPEC=await r.json()}
-  const base=location.origin,ops=[];
+  SPEC=await (await fetch('/openapi.json')).json();_OPS.length=0;const ops=[];
   for(const[p,v]of Object.entries(SPEC.paths||{}))for(const[m,o]of Object.entries(v))if(['get','post','put','patch','delete'].includes(m))ops.push({p,m:m.toUpperCase(),o});
   const tags=[...new Set(ops.map(x=>(x.o.tags||['Other'])[0]))];
-  $('#view').innerHTML=`<div class="card" style="margin-bottom:16px"><div class="bd"><b>${esc(SPEC.info.title)}</b> <span class="mut">v${esc(SPEC.info.version)}</span><div class="mut" style="margin-top:6px;white-space:pre-line">${esc(SPEC.info.description||'')}</div><div class="row" style="margin-top:12px"><span>Base URL:</span><code class="key">${esc(base)}</code><button class="btn sec sm" onclick="copy('${esc(base)}')">Копировать</button></div></div></div>`+
-  tags.map(t=>`<h3 style="margin:20px 0 10px">${esc(t)} <span class="mut" style="font-weight:400;font-size:13px">${esc((SPEC.tags||[]).find(x=>x.name===t)?.description||'')}</span></h3>`+ops.filter(x=>(x.o.tags||['Other'])[0]===t).map(opHtml).join('')).join('');
+  $('#view').innerHTML=`<div class="card" style="margin-bottom:14px"><div class="bd"><b>${esc(SPEC.info.title)}</b> <span class="mut">v${esc(SPEC.info.version)}</span><div class="mut" style="margin-top:6px;white-space:pre-line">${esc(SPEC.info.description||'')}</div><div class="row" style="margin-top:10px">Base URL: <code class="key">${esc(location.origin)}</code><button class="btn sec sm" onclick="copy('${location.origin}')">Копировать</button></div></div></div>`+
+   tags.map(t=>`<h3 style="margin:18px 0 8px">${esc(t)} <span class="mut" style="font-weight:400;font-size:13px">${esc((SPEC.tags||[]).find(x=>x.name===t)?.description||'')}</span></h3>`+ops.filter(x=>(x.o.tags||['Other'])[0]===t).map(opHtml).join('')).join('');
   $$('.op>.h').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('on'));
-  $$('[data-try]').forEach(b=>b.onclick=()=>tryOp(+b.dataset.try));
-  window._ops=ops;
+  $$('[data-try]').forEach(b=>b.onclick=()=>tryOp(b));$$('[data-curl]').forEach(b=>b.onclick=()=>curlOf(b));
 }
-function opHtml(x,i){
-  const o=x.o,idx=window._ops?0:0;const id='op'+x.m+x.p.replace(/\W/g,'_');
-  const params=(o.parameters||[]).filter(p=>p.in!=='header');
-  const body=o.requestBody?.content?.['application/json']?.schema,ex=body?JSON.stringify(refSchema(body),null,2):'';
-  return`<div class="op" id="${id}"><div class="h"><span class="m m-${x.m}">${x.m}</span><code style="flex:1">${esc(x.p)}</code><span class="mut">${esc(o.summary||'')}</span></div><div class="b">
-  ${o.description?`<p class="mut" style="margin-top:0;white-space:pre-line">${esc(o.description)}</p>`:''}
-  ${params.map(p=>`<label>${esc(p.name)} <span class="mut">(${p.in}${p.required?', обязателен':''})</span></label><input data-pn="${esc(p.name)}" data-pi="${p.in}" placeholder="${esc(p.description||'')}">`).join('')}
-  ${body?`<label>Тело запроса (JSON)</label><textarea data-body>${esc(ex)}</textarea>`:''}
-  <div class="row" style="margin-top:12px"><button class="btn sm" data-try="${ops_push(x)}">▶ Выполнить</button><button class="btn sec sm" onclick="curlOf(this)">curl</button></div>
-  <div class="out" style="margin-top:12px"></div></div></div>`;
-}
-const _OPS=[];function ops_push(x){_OPS.push(x);return _OPS.length-1}
-function buildReq(el,x){
-  let url=x.p;const q=new URLSearchParams();
-  el.querySelectorAll('[data-pn]').forEach(i=>{const v=i.value.trim();if(i.dataset.pi==='path')url=url.replace('{'+i.dataset.pn+'}',encodeURIComponent(v));else if(v)q.set(i.dataset.pn,v)});
-  const qs=q.toString(),b=el.querySelector('[data-body]');
-  return{url:url+(qs?'?'+qs:''),body:b?b.value:null};
-}
-async function tryOp(i){
-  const x=_OPS[i],el=$$('.op')[0]&&event.target.closest('.op'),out=el.querySelector('.out'),{url,body}=buildReq(el,x);
-  out.innerHTML='<span class="mut">…</span>';const t=Date.now();
-  const r=await api(url,{method:x.m,body:body&&x.m!=='GET'?body:undefined});
-  out.innerHTML=`<div class="mut" style="margin-bottom:6px">HTTP ${r.status} · ${Date.now()-t} мс</div><pre>${esc(typeof r.data==='string'?r.data:JSON.stringify(r.data,null,2))}</pre>`;
-}
-function curlOf(b){
-  const el=b.closest('.op'),x=_OPS.find(o=>'op'+o.m+o.p.replace(/\W/g,'_')===el.id),{url,body}=buildReq(el,x);
-  const c=`curl -X ${x.m} '${location.origin}${url}' \\\n  -H 'X-API-Key: <KEY>' -H 'Content-Type: application/json'`+(body&&x.m!=='GET'?` \\\n  -d '${body.replace(/\s*\n\s*/g,' ')}'`:'');
-  el.querySelector('.out').innerHTML=`<pre>${esc(c)}</pre><button class="btn sec sm" style="margin-top:6px" onclick="copy(this.previousSibling.textContent)">Копировать</button>`;
-}
+function opHtml(x){const o=x.o,i=_OPS.push(x)-1,ps=(o.parameters||[]).filter(p=>p.in!=='header'),body=o.requestBody?.content?.['application/json']?.schema,ex=body?JSON.stringify(refSchema(body),null,2):'';
+  return`<div class="op" data-i="${i}"><div class="h"><span class="m m-${x.m}">${x.m}</span><code style="flex:1">${esc(x.p)}</code><span class="mut">${esc(o.summary||'')}</span></div><div class="b">${o.description?`<p class="mut" style="margin-top:0;white-space:pre-line">${esc(o.description)}</p>`:''}
+  ${ps.map(p=>`<label>${esc(p.name)} <span class="mut">(${p.in}${p.required?', обязателен':''})</span></label><input style="width:100%" data-pn="${esc(p.name)}" data-pi="${p.in}">`).join('')}${body?`<label>Тело (JSON)</label><textarea data-body>${esc(ex)}</textarea>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn sm" data-try>▶ Выполнить</button><button class="btn sec sm" data-curl>curl</button></div><div class="out" style="margin-top:12px"></div></div></div>`}
+function buildReq(el){const x=_OPS[+el.dataset.i];let url=x.p;const qs=new URLSearchParams();
+  el.querySelectorAll('[data-pn]').forEach(i=>{const v=i.value.trim();if(i.dataset.pi==='path')url=url.replace('{'+i.dataset.pn+'}',encodeURIComponent(v));else if(v)qs.set(i.dataset.pn,v)});
+  const b=el.querySelector('[data-body]');return{x,url:url+(qs.toString()?'?'+qs:''),body:b?b.value:null}}
+async function tryOp(b){const el=b.closest('.op'),{x,url,body}=buildReq(el),out=el.querySelector('.out');out.innerHTML='…';const t=Date.now();
+  const r=await api(url,{method:x.m,body:body&&x.m!=='GET'?body:undefined});out.innerHTML=`<div class="mut" style="margin-bottom:6px">HTTP ${r.status} · ${Date.now()-t} мс</div><pre>${esc(typeof r.data==='string'?r.data:JSON.stringify(r.data,null,2))}</pre>`}
+function curlOf(b){const el=b.closest('.op'),{x,url,body}=buildReq(el);const c=`curl -X ${x.m} '${location.origin}${url}' \\\n  -H 'X-API-Key: <KEY>' -H 'Content-Type: application/json'`+(body&&x.m!=='GET'?` \\\n  -d '${body.replace(/\s*\n\s*/g,' ')}'`:'');
+  el.querySelector('.out').innerHTML=`<pre>${esc(c)}</pre><button class="btn sec sm" style="margin-top:6px" onclick="copy(this.previousSibling.textContent)">Копировать</button>`}
 
-/* ---------- Скрипты ---------- */
+/* ---------- SDK ---------- */
 async function snip(){
-  const r=await api('/api/snippets'),langs=r.data.languages||[];
-  $('#view').innerHTML=`<div class="tools"><select id="sl">${langs.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join('')}</select><select id="ss"><option value="">Ключ услуги: шаблон</option>${SERV.map(s=>`<option value="${esc(s.api_key)}">${esc(s.name)}</option>`).join('')}</select><span class="sp"></span><button class="btn" id="sc">Копировать код</button></div><div class="card"><h3 id="sf"></h3><div class="bd"><pre id="scode"></pre></div></div>`;
-  const draw=async()=>{const l=langs.find(x=>x.id===$('#sl').value);$('#sf').textContent=l.file;
-    const t=await fetch('/api/snippets/'+l.id,{headers:{'X-API-Key':KEY}}).then(r=>r.text());
-    const k=$('#ss').value;$('#scode').textContent=t.split('YOUR_SERVICE_API_KEY').join(k||'YOUR_SERVICE_API_KEY').split('__BASE_URL__').join(location.origin)};
+  const langs=(await api('/api/snippets')).data.languages||[];
+  $('#view').innerHTML=`<div class="tools"><select id="sl">${langs.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join('')}</select><select id="ss"><option value="">Ключ: шаблон</option>${SERV.map(s=>`<option value="${esc(s.api_key)}">${esc(s.name)}</option>`).join('')}</select><span class="sp" style="flex:1"></span><button class="btn" id="sc">Копировать</button></div><div class="card"><h3 id="sf"></h3><div class="bd"><pre id="scode"></pre></div></div>`;
+  const draw=async()=>{const l=langs.find(x=>x.id===$('#sl').value);$('#sf').textContent=l.file;const t=await fetch('/api/snippets/'+l.id,{headers:{'X-API-Key':KEY}}).then(r=>r.text());$('#scode').textContent=t.split('YOUR_SERVICE_API_KEY').join($('#ss').value||'YOUR_SERVICE_API_KEY')};
   $('#sl').onchange=draw;$('#ss').onchange=draw;$('#sc').onclick=()=>copy($('#scode').textContent);draw();
 }
 
+const PAGES={dash,issues,issue,releases,alerts,services,clients,docs,snip};
 if(KEY)api('/api/stats').then(r=>r.ok?start():logout());
 </script>
 </body>
