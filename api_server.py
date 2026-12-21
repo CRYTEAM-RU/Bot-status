@@ -7,6 +7,8 @@ from aiogram import Bot  # Экземпляр Telegram-бота для расс�
 from bot_handlers import broadcast_service_status  # Обновление статуса и рассылка клиентам
 from config import OPENAPI_SPEC, Settings  # Конфигурация и схема OpenAPI
 from db import SQLiteStorage  # Хранилище SQLite
+from errors_api import register_error_routes  # Логгер ошибок и готовые скрипты
+from errors_db import ErrorStorage  # Хранилище с логом ошибок
 
 logger = logging.getLogger("status_bot.api")
 
@@ -418,6 +420,9 @@ async def start_api_server(settings: Settings, storage: SQLiteStorage, bot: Bot)
     app.router.add_post("/api/notify", handle_notify)
     app.router.add_post("/api/clients/bind", handle_bind_client)
     app.router.add_post("/api/clients/unbind", handle_unbind_client)
+
+    if isinstance(storage, ErrorStorage):
+        register_error_routes(app, settings.api_secret_key, storage, bot, settings.admin_ids, OPENAPI_SPEC)
 
     runner = web.AppRunner(app)
     await runner.setup()
