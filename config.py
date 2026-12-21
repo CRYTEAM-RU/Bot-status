@@ -7,7 +7,7 @@ from dotenv import load_dotenv  # Загрузка переменных из .en
 
 load_dotenv()
 
-DEFAULT_PUBLIC_API_URL = "http://150.241.69.230:25577"
+DEFAULT_PUBLIC_API_URL = (os.getenv("PUBLIC_API_URL") or "https://status.cryteam.ru").strip().rstrip("/")
 
 
 @dataclass(frozen=True)
@@ -28,7 +28,8 @@ def load_settings() -> Settings:
     bot_token = os.getenv("BOT_TOKEN", "").strip()
     api_secret_key = os.getenv("API_SECRET_KEY", "").strip()
     api_host = os.getenv("API_HOST", "0.0.0.0").strip()
-    api_port = int(os.getenv("API_PORT", "8080"))
+    # В Pterodactyl порт выделения приходит в SERVER_PORT
+    api_port = int(os.getenv("API_PORT") or os.getenv("SERVER_PORT") or "8080")
     public_api_url = (os.getenv("PUBLIC_API_URL") or DEFAULT_PUBLIC_API_URL).strip().rstrip("/")
     db_path = Path(os.getenv("DB_PATH", "services_status.db"))
 
