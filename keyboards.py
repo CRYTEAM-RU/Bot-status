@@ -29,6 +29,7 @@ def lk_inline_keyboard(has_owned_services: bool = False) -> InlineKeyboardMarkup
             InlineKeyboardButton(text="🆔 Мой ID / Юз", callback_data="lk:profile"),
         ],
     ]
+    rows.insert(1, [InlineKeyboardButton(text="🐞 Лог ошибок", callback_data="lk:errors")])
     if has_owned_services:
         rows.insert(
             1,
@@ -37,6 +38,7 @@ def lk_inline_keyboard(has_owned_services: bool = False) -> InlineKeyboardMarkup
                 InlineKeyboardButton(text="🔑 Мои API-ключи", callback_data="cli:my_keys"),
             ],
         )
+        rows.insert(2, [InlineKeyboardButton(text="📦 Скрипты интеграции", callback_data="lk:snippets")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
