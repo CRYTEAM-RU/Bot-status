@@ -9,6 +9,7 @@ from config import OPENAPI_SPEC, Settings  # Конфигурация и схе�
 from db import SQLiteStorage  # Хранилище SQLite
 from errors_api import register_error_routes  # Логгер ошибок и готовые скрипты
 from errors_db import ErrorStorage  # Хранилище с логом ошибок
+from panel import register_panel  # Веб-панель управления
 
 logger = logging.getLogger("status_bot.api")
 
@@ -423,6 +424,8 @@ async def start_api_server(settings: Settings, storage: SQLiteStorage, bot: Bot)
 
     if isinstance(storage, ErrorStorage):
         register_error_routes(app, settings.api_secret_key, storage, bot, settings.admin_ids, OPENAPI_SPEC)
+
+    register_panel(app, settings, storage)
 
     runner = web.AppRunner(app)
     await runner.setup()
